@@ -21,7 +21,7 @@
   <PropertyGroup Label="Globals">
     <VCProjectVersion>18.0</VCProjectVersion>
     <Keyword>Win32Proj</Keyword>
-    <ProjectGuid>{ccd330a9-aab2-48b9-a71c-7d95382b1b52}</ProjectGuid>
+    <ProjectGuid>{2A21DB4A-C0B9-D043-26B2-E683E8D50B6D}</ProjectGuid>
     <RootNamespace>CarServiceCenter</RootNamespace>
     <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
   </PropertyGroup>
