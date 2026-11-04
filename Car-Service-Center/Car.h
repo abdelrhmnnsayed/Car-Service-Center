@@ -4,6 +4,7 @@
 
 #include <iostream>
 #include "Service.h"
+#include "LinkedQueue.h"
 
 using namespace std;
 
@@ -42,7 +43,9 @@ private:
 
     CarStatus status;
     SequenceType sequenceType;
-    Service* serviceHead;
+
+    LinkedQueue<Service*> services;
+
     DiagBay* diagBay;
     MechBay* mechBay;
     ElecBay* elecBay;
@@ -55,9 +58,10 @@ public:
         PT = pt;
         VT = vt;
         DD = dd;
+
         status = IDLE;
         sequenceType = SS;
-        serviceHead = nullptr;
+
         diagBay = nullptr;
         mechBay = nullptr;
         elecBay = nullptr;
@@ -66,79 +70,86 @@ public:
 
     ~car()
     {
-        Service* current = serviceHead;
+        Service* current;
 
-        while (current != nullptr)
+        while (services.dequeue(current))
         {
-            Service* temp = current;
-            current = current->getNext();
-            delete temp;
+            delete current;
         }
     }
 
-    int getCID() const
-    {
-        return CID;
-    }
+    int getCID() const { return CID; }
+    int getPT() const { return PT; }
+    int getVT() const { return VT; }
+    int getDD() const { return DD; }
 
-    int getPT() const
-    {
-        return PT;
-    }
+    CarStatus getStatus() const { return status; }
+    SequenceType getSequenceType() const { return sequenceType; }
 
-    int getVT() const
-    {
-        return VT;
-    }
+    void setStatus(CarStatus s) { status = s; }
+    void setSequenceType(SequenceType s) { sequenceType = s; }
 
-    int getDD() const
-    {
-        return DD;
-    }
+    DiagBay* getDiagBay() const { return diagBay; }
+    void setDiagBay(DiagBay* bay) { diagBay = bay; }
 
-    CarStatus getStatus() const
-    {
-        return status;
-    }
+    MechBay* getMechBay() const { return mechBay; }
+    void setMechBay(MechBay* bay) { mechBay = bay; }
 
-    SequenceType getSequenceType() const
-    {
-        return sequenceType;
-    }
+    ElecBay* getElecBay() const { return elecBay; }
+    void setElecBay(ElecBay* bay) { elecBay = bay; }
 
-    Service* getServiceHead() const
-    {
-        return serviceHead;
-    }
-
-    void setStatus(CarStatus s)
-    {
-        status = s;
-    }
-
-    void setSequenceType(SequenceType s)
-    {
-        sequenceType = s;
-    }
+    WashBay* getWashBay() const { return washBay; }
+    void setWashBay(WashBay* bay) { washBay = bay; }
 
     void addService(Service::ServiceType type, int duration)
     {
         Service* newService = new Service(type, duration);
+        services.enqueue(newService);
+    }
 
-        if (serviceHead == nullptr)
-        {
-            serviceHead = newService;
-        }
-        else
-        {
-            Service* current = serviceHead;
+    bool getNextService(Service*& service)
+    {
+        return services.peek(service);
+    }
 
-            while (current->getNext() != nullptr)
+    bool removeNextService(Service*& service)
+    {
+        return services.dequeue(service);
+    }
+
+    void printServices()
+    {
+        LinkedQueue<Service*> tempQueue;
+        Service* current;
+
+        while (services.dequeue(current))
+        {
+            cout << "Type: ";
+
+            switch (current->getType())
             {
-                current = current->getNext();
+            case Service::MECHANICAL:
+                cout << "Mechanical";
+                break;
+
+            case Service::ELECTRICAL:
+                cout << "Electrical";
+                break;
+
+            case Service::WASH:
+                cout << "Wash";
+                break;
             }
 
-            current->setNext(newService);
+            cout << " | Duration: "
+                << current->getDuration() << endl;
+
+            tempQueue.enqueue(current);
+        }
+
+        while (tempQueue.dequeue(current))
+        {
+            services.enqueue(current);
         }
     }
 
@@ -164,79 +175,8 @@ public:
         }
 
         cout << " | Sequence: "
-            << (sequenceType == SS ? "SS" : "FS")
-            << endl;
+            << (sequenceType == SS ? "SS" : "FS") << endl;
     }
-
-    void printServices() const
-    {
-        Service* current = serviceHead;
-
-        while (current != nullptr)
-        {
-            cout << "Type: ";
-
-            switch (current->getType())
-            {
-            case Service::MECHANICAL:
-                cout << "Mechanical";
-                break;
-
-            case Service::ELECTRICAL:
-                cout << "Electrical";
-                break;
-
-            case Service::WASH:
-                cout << "Wash";
-                break;
-            }
-
-            cout << " | Duration: " << current->getDuration() << endl;
-
-            current = current->getNext();
-        }
-    }
-
-    DiagBay* getDiagBay() const
-    {
-        return diagBay;
-    }
-
-    void setDiagBay(DiagBay* bay)
-    {
-        diagBay = bay;
-    }
-
-    MechBay* getMechBay() const
-    {
-        return mechBay;
-    }
-
-    void setMechBay(MechBay* bay)
-    {
-        mechBay = bay;
-    }
-
-    ElecBay* getElecBay() const
-    {
-        return elecBay;
-    }
-
-    void setElecBay(ElecBay* bay)
-    {
-        elecBay = bay;
-    }
-
-    WashBay* getWashBay() const
-    {
-        return washBay;
-    }
-
-    void setWashBay(WashBay* bay)
-    {
-        washBay = bay;
-    }
-
 };
 
 #endif

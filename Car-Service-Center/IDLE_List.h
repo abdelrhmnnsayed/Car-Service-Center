@@ -15,7 +15,7 @@ public:
 
         Node<car*>* newNode = new Node<car*>(newCar);
 
-        // Case 1: The list is empty
+        // the list is empty
         if (frontPtr == nullptr)
         {
             frontPtr = newNode;
@@ -23,7 +23,7 @@ public:
             return true;
         }
 
-        // Case 2: The new car arrives before the first car
+        // new car arrives before the first car
         if (newCar->getVT() < frontPtr->getItem()->getVT())
         {
             newNode->setNext(frontPtr);
@@ -31,11 +31,10 @@ public:
             return true;
         }
 
-        // Case 3: Find the correct position
+        // not first 
         Node<car*>* current = frontPtr;
 
-        while (current->getNext() != nullptr &&
-            current->getNext()->getItem()->getVT() <= newCar->getVT())
+        while (current->getNext() != nullptr && current->getNext()->getItem()->getVT() <= newCar->getVT())
         {
             current = current->getNext();
         }
