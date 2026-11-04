@@ -36,5 +36,28 @@
     <ClInclude Include="priQueue.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="Car.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="Service.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="DaigBay.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="MechBay.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="ElecBay.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="WashBay.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="main.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
 </Project>

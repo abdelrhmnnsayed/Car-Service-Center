@@ -140,12 +140,21 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="ArrayStack.h" />
+    <ClInclude Include="Car.h" />
+    <ClInclude Include="DaigBay.h" />
+    <ClInclude Include="ElecBay.h" />
     <ClInclude Include="LinkedQueue.h" />
+    <ClInclude Include="MechBay.h" />
     <ClInclude Include="Node.h" />
     <ClInclude Include="priNode.h" />
     <ClInclude Include="priQueue.h" />
     <ClInclude Include="QueueADT.h" />
+    <ClInclude Include="Service.h" />
     <ClInclude Include="StackADT.h" />
+    <ClInclude Include="WashBay.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="main.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
