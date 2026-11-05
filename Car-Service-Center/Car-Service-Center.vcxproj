@@ -143,6 +143,7 @@
     <ClInclude Include="Car.h" />
     <ClInclude Include="DaigBay.h" />
     <ClInclude Include="ElecBay.h" />
+    <ClInclude Include="ERLY_List.h" />
     <ClInclude Include="IDLE_List.h" />
     <ClInclude Include="LinkedQueue.h" />
     <ClInclude Include="MechBay.h" />
