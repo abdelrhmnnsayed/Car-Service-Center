@@ -59,5 +59,15 @@ public:
     bool isEmpty() const {
         return head == nullptr;
     }
+
+    int Count() const {
+        int count = 0;
+        priNode<T>* current = head;
+        while (current != nullptr) {
+            count++;
+            current = current->getNext();
+        }
+        return count;
+    }
 };
 
