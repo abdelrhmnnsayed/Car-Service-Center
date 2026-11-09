@@ -21,6 +21,20 @@ public:
         return total;
     }
 
+    void Print() const
+    {
+        Node<car*>* current = frontPtr;
+        cout << "Waiting cars:" << endl;
+        while (current != nullptr)
+        {
+            car* currentCar = current->getItem();
+            if (currentCar != nullptr)
+                currentCar->print();
+            current = current->getNext();
+        }
+        cout << "Total service time: " << GetTotalServiceTime() << endl;
+    }
+
     int Count() const
     {
         int count = 0;
