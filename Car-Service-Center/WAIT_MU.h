@@ -2,7 +2,7 @@
 #define WAIT_MU_H
 
 #include "LinkedQueue.h"
-#include "car.h"
+#include "Car.h"
 
 class WAIT_MU : public LinkedQueue<car*>
 {
