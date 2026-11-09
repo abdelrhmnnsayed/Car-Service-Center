@@ -1,7 +1,7 @@
 #ifndef DIAG_LIST_H
 #define DIAG_LIST_H
 #include "priQueue.h"
-#include "car.h"
+#include "Car.h"
 class DIAG_List : public priQueue<car*>
 {
 public:
