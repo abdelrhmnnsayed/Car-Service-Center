@@ -51,6 +51,41 @@ public:
 
         return true;
     }
+    int Count() const
+    {
+        int count = 0;
+        Node<car*>* current = frontPtr;
+
+        while (current != nullptr)
+        {
+            count++;
+            current = current->getNext();
+        }
+
+        return count;
+    }
+
+    void Print() const
+    {
+        Node<car*>* current = frontPtr;
+
+        cout << "IDLE cars in VT order:" << endl;
+
+        while (current != nullptr)
+        {
+            car* currentCar = current->getItem();
+
+            if (currentCar != nullptr)
+            {
+                cout << "CID: " << currentCar->getCID()
+                     << " | VT: " << currentCar->getVT() << endl;
+            }
+
+            current = current->getNext();
+        }
+
+        cout << "Total IDLE cars: " << Count() << endl;
+    }
 };
 
 #endif
