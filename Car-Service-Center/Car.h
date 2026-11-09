@@ -107,6 +107,24 @@ public:
         services.enqueue(newService);
     }
 
+    int getTotalServiceDuration()
+    {
+        int total = 0;
+        LinkedQueue<Service*> tempQueue;
+        Service* current;
+
+        while (services.dequeue(current))
+        {
+            total += current->getDuration();
+            tempQueue.enqueue(current);
+        }
+
+        while (tempQueue.dequeue(current))
+            services.enqueue(current);
+
+        return total;
+    }
+
     bool getNextService(Service*& service)
     {
         return services.peek(service);
