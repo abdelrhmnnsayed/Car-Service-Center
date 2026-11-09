@@ -9,7 +9,7 @@ class IDLE_List : public LinkedQueue<car*>
 {
 public:
 
-//This function to be used only when a car is rescheduled but when adding normally we will use enqueue 
+//This function to be used only when a car is rescheduled but when adding normally we will use enqueue O(1) 
 
     bool InsertCar(car* newCar)
     {

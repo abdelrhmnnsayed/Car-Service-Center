@@ -4,11 +4,14 @@
 #include "MechBay.h"
 #include "ElecBay.h"
 #include "WashBay.h"
+#include "IDLE_List.h"
 
 using namespace std;
 
 int main()
 {
+    IDLE_List idle;
+
     car c1(101, 5, 2, 10);
 
     DiagBay d1(1);
@@ -20,6 +23,8 @@ int main()
     c1.setMechBay(&m1);
     c1.setElecBay(&e1);
     c1.setWashBay(&w1);
+
+	
 
     cout << "Diagnostic bay ID: " << c1.getDiagBay()->getID() << endl;
     cout << "Mechanical bay ID: " << c1.getMechBay()->getID() << endl;
