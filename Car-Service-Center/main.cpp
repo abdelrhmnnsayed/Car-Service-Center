@@ -7,9 +7,6 @@
 
 using namespace std;
 
-const int CAR_COUNT = 1000;
-const int MAX_STEPS = 10000;
-
 void MoveToRandomWaitList(Center& center, car* currentCar)
 {
     if (currentCar == nullptr)
@@ -132,6 +129,9 @@ void ReleaseServiceBay(Center& center, car* currentCar)
 
 int main()
 {
+    const int CAR_COUNT = 1000;
+    const int MAX_STEPS = 10000;
+
     srand(static_cast<unsigned int>(time(nullptr)));
 
     Center center;
