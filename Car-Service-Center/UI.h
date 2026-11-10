@@ -26,26 +26,47 @@ public:
         int timestep) const
     {
         std::cout << "\n========== TIMESTEP " << timestep << " ==========\n";
+        std::cout << "Cars: IDLE=" << idle.Count()
+                  << " ERLY=" << early.Count()
+                  << " LATE=" << late.Count()
+                  << " REDY=" << ready.Count()
+                  << " DIAG=" << diagnosis.Count()
+                  << " WAIT(M/E/W)=" << waitingMechanical.Count()
+                  << "/" << waitingElectrical.Count()
+                  << "/" << waitingWash.Count()
+                  << " SERV=" << inService.Count()
+                  << " FNSH=" << finished.Count()
+                  << " CNCL=" << cancelled.Count()
+                  << " | Terminal=" << finished.Count() + cancelled.Count()
+                  << "\n";
 
-        idle.Print();
-        early.Print();
-        late.Print();
-        ready.Print();
-        freeDiagnosisBays.Print();
-        diagnosis.Print();
-        waitingMechanical.Print();
-        waitingElectrical.Print();
-        waitingWash.Print();
-        freeMechanicalBays.Print();
-        freeElectricalBays.Print();
-        freeWashBays.Print();
-        inService.Print();
-        cancelled.Print();
-        finished.Print();
+        std::cout << "Free bays: DIAG=" << freeDiagnosisBays.Count()
+                  << " MB=" << freeMechanicalBays.Count()
+                  << " EB=" << freeElectricalBays.Count()
+                  << " WB=" << freeWashBays.Count() << "\n";
 
-        std::cout << "Terminal cars: "
-                  << finished.Count() + cancelled.Count()
-                  << std::endl;
+        // Full list details are printed periodically instead of dumping
+        // every car on every timestep. This keeps the simulation responsive
+        // while still allowing the user to inspect all lists during the run.
+        if (timestep == 1 || timestep % 50 == 0)
+        {
+            std::cout << "\n--- Detailed list snapshot ---\n";
+            idle.Print();
+            early.Print();
+            late.Print();
+            ready.Print();
+            freeDiagnosisBays.Print();
+            diagnosis.Print();
+            waitingMechanical.Print();
+            waitingElectrical.Print();
+            waitingWash.Print();
+            freeMechanicalBays.Print();
+            freeElectricalBays.Print();
+            freeWashBays.Print();
+            inService.Print();
+            cancelled.Print();
+            finished.Print();
+        }
     }
 
     void PrintSimulationEnd(Center& center, int timestep, int generatedCars) const
@@ -57,6 +78,9 @@ public:
         std::cout << "Terminal cars: "
                   << center.getFinished().Count() + center.getCancelled().Count()
                   << " / " << generatedCars << std::endl;
+
+        std::cout << "\n--- Final list contents ---\n";
+        center.PrintAll();
     }
 };
 
