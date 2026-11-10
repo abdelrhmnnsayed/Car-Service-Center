@@ -40,6 +40,7 @@ private:
     int PT;
     int VT;
     int DD;
+    int endTime;
 
     CarStatus status;
     SequenceType sequenceType;
@@ -58,6 +59,7 @@ public:
         PT = pt;
         VT = vt;
         DD = dd;
+        endTime = 0;
 
         status = IDLE;
         sequenceType = SS;
@@ -82,6 +84,8 @@ public:
     int getPT() const { return PT; }
     int getVT() const { return VT; }
     int getDD() const { return DD; }
+    int getEndTime() const { return endTime; }
+    void setEndTime(int time) { endTime = time; }
 
     CarStatus getStatus() const { return status; }
     SequenceType getSequenceType() const { return sequenceType; }
