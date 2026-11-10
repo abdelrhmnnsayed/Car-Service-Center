@@ -168,6 +168,7 @@
     <ClInclude Include="Service.h" />
     <ClInclude Include="StackADT.h" />
     <ClInclude Include="WashBay.h" />
+    <ClInclude Include="UI.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="main.cpp" />
