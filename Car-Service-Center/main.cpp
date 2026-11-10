@@ -3,6 +3,7 @@
 #include <ctime>
 #include "Car.h"
 #include "Center.h"
+#include "UI.h"
 
 using namespace std;
 
@@ -134,6 +135,7 @@ int main()
     srand(static_cast<unsigned int>(time(nullptr)));
 
     Center center;
+    UI ui;
     car* cars[CAR_COUNT];
 
     DiagBay diagnosisBays[5] = {
@@ -365,18 +367,11 @@ int main()
             }
         }
 
-        // 2.11: Print the current contents of all lists each timestep.
-        cout << "\n========== TIMESTEP " << timestep << " ==========\n";
-        center.PrintAll();
-        cout << "Terminal cars: " << terminalCars
-             << " / " << CAR_COUNT << endl;
+        // 2.11: The UI prints the current contents of all lists.
+        ui.PrintTimestep(center, timestep);
     }
 
-    cout << "\n========== SIMULATION ENDED ==========\n";
-    cout << "Final timestep: " << timestep << endl;
-    cout << "Finished: " << center.getFinished().Count() << endl;
-    cout << "Cancelled: " << center.getCancelled().Count() << endl;
-    cout << "Terminal cars: " << terminalCars << " / " << CAR_COUNT << endl;
+    ui.PrintSimulationEnd(center, timestep, CAR_COUNT);
 
     for (int i = 0; i < CAR_COUNT; i++)
         delete cars[i];
