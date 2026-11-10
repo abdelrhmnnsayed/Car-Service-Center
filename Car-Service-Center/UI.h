@@ -16,7 +16,7 @@ public:
                   << std::endl;
     }
 
-    void PrintSimulationEnd(const Center& center, int timestep, int generatedCars) const
+    void PrintSimulationEnd(Center& center, int timestep, int generatedCars) const
     {
         std::cout << "\n========== SIMULATION ENDED ==========\n";
         std::cout << "Final timestep: " << timestep << std::endl;
