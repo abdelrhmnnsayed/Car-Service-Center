@@ -3,6 +3,9 @@
 
 #include "priQueue.h"
 #include "Car.h"
+#include "MechBay.h"
+#include "ElecBay.h"
+#include "WashBay.h"
 
 class InServ_List : public priQueue<car*>
 {
