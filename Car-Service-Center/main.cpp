@@ -26,9 +26,10 @@ int main() {
     for(int i=0;i<6;i++) x.getFreeMUBays().enqueue(&mb[i]);
     for(int i=0;i<4;i++) x.getFreeEUBays().enqueue(&eb[i]);
     for(int i=0;i<3;i++) x.getFreeWUBays().enqueue(&wb[i]);
-    int vt=1;
+    int vt=8;
     for(int i=0;i<CAR_COUNT;i++){
-        cars[i]=new car(i+1,vt+(rand()%8),vt,3+(rand()%8)); vt+=1+(rand()%3);
+        int pt = vt + (rand()%15) - 7;
+        cars[i]=new car(i+1,pt,vt,3+(rand()%8)); vt+=1+(rand()%3);
         int n=1+rand()%3;
         for(int j=0;j<n;j++) cars[i]->addService(static_cast<Service::ServiceType>(rand()%3),3);
         x.getIDLE().enqueue(cars[i]);
@@ -38,10 +39,19 @@ int main() {
         ++t;
         for(int i=0;i<30;i++){
             car* c=nullptr; if(!x.getIDLE().peek(c)||!c||c->getVT()>t) break;
-            x.getIDLE().dequeue(c); int r=rand()%3;
-            if(r==0){c->setStatus(car::ERLY);x.getERLY().enqueue(c,c->getPT());}
-            else if(r==1){c->setStatus(car::LATE);x.getLATE().enqueue(c);}
-            else {c->setStatus(car::REDY);x.getREDY().enqueue(c);}
+            x.getIDLE().dequeue(c);
+            if(c->getVT()<c->getPT()){
+                c->setStatus(car::ERLY);
+                x.getERLY().enqueue(c,c->getPT());
+            }
+            else if(c->getVT()>c->getPT()){
+                c->setStatus(car::LATE);
+                x.getLATE().enqueue(c);
+            }
+            else{
+                c->setStatus(car::REDY);
+                x.getREDY().enqueue(c);
+            }
         }
         for(int i=0;i<3;i++){
             car* c=nullptr; int p=0;
