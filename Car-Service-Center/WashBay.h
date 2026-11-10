@@ -1,6 +1,8 @@
 #ifndef WASH_BAY_H
 #define WASH_BAY_H
 
+#include <iostream>
+
 class car;
 
 class WashBay
@@ -34,6 +36,13 @@ public:
     void releaseCar()
     {
         assignedCar = nullptr;
+    }
+
+    void print() const
+    {
+        std::cout << "Wash Bay ID: " << ID
+                  << " | Assigned: " << (assignedCar != nullptr ? "Yes" : "No")
+                  << std::endl;
     }
 };
 
