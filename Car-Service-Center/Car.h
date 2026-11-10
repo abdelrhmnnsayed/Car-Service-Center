@@ -197,4 +197,31 @@ public:
     }
 };
 
+inline ostream& operator<<(ostream& out, const car* currentCar)
+{
+    if (currentCar == nullptr)
+        return out << "(null car)";
+
+    out << "Car ID: " << currentCar->getCID()
+        << " | PT: " << currentCar->getPT()
+        << " | VT: " << currentCar->getVT()
+        << " | DD: " << currentCar->getDD()
+        << " | Status: ";
+
+    switch (currentCar->getStatus())
+    {
+    case car::IDLE: out << "IDLE"; break;
+    case car::ERLY: out << "ERLY"; break;
+    case car::LATE: out << "LATE"; break;
+    case car::REDY: out << "REDY"; break;
+    case car::DIAG: out << "DIAG"; break;
+    case car::WAIT: out << "WAIT"; break;
+    case car::SERV: out << "SERV"; break;
+    case car::CNCL: out << "CNCL"; break;
+    case car::FNSH: out << "FNSH"; break;
+    }
+
+    return out;
+}
+
 #endif
