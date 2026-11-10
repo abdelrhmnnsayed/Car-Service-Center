@@ -146,8 +146,6 @@ void ReleaseServiceBay(Center& center, car* currentCar)
 int main()
 {
     const int CAR_COUNT = 1000;
-    const int MAX_STEPS = 10000;
-
     srand(static_cast<unsigned int>(time(nullptr)));
 
     Center center;
@@ -210,7 +208,7 @@ int main()
     int timestep = 0;
     int terminalCars = 0;
 
-    while (terminalCars < CAR_COUNT && timestep < MAX_STEPS)
+    while (terminalCars < CAR_COUNT)
     {
         timestep++;
 
