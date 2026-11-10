@@ -67,7 +67,8 @@ bool AssignOneWaitingCar(Center& center, int timestep)
     }
     else
     {
-        if (!center.getFreeWUBays().peek(washBay) || washBay == nullptr)
+        if (!center.getFreeWUBays().peek(washBay) ||
+            washBay == nullptr || !washBay->isAvailable())
             return false;
     }
 
@@ -91,7 +92,10 @@ bool AssignOneWaitingCar(Center& center, int timestep)
     else
     {
         if (!washBay->assignCar(currentCar))
+        {
+            MoveToRandomWaitList(center, currentCar);
             return false;
+        }
 
         currentCar->setWashBay(washBay);
 
