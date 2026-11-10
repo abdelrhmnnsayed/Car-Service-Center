@@ -2,20 +2,22 @@
 #define WASH_BAY_H
 
 #include <iostream>
+#include "LinkedQueue.h"
 
 class car;
 
-class WashBay
+// A wash bay can hold multiple cars up to its configured capacity.
+class WashBay : public LinkedQueue<car*>
 {
 private:
     int ID;
-    car* assignedCar;
+    int capacity;
 
 public:
-    WashBay(int id)
+    WashBay(int id, int cap = 5)
     {
         ID = id;
-        assignedCar = nullptr;
+        capacity = (cap > 0) ? cap : 1;
     }
 
     int getID() const
@@ -23,26 +25,84 @@ public:
         return ID;
     }
 
-    car* getAssignedCar() const
+    int getCapacity() const
     {
-        return assignedCar;
+        return capacity;
     }
 
-    void assignCar(car* c)
+    int getCarCount() const
     {
-        assignedCar = c;
+        int count = 0;
+        Node<car*>* current = frontPtr;
+
+        while (current != nullptr)
+        {
+            count++;
+            current = current->getNext();
+        }
+
+        return count;
+    }
+
+    bool isFull() const
+    {
+        return getCarCount() >= capacity;
+    }
+
+    bool isAvailable() const
+    {
+        return !isFull();
+    }
+
+    car* getAssignedCar() const
+    {
+        car* currentCar = nullptr;
+        peek(currentCar);
+        return currentCar;
+    }
+
+    bool assignCar(car* currentCar)
+    {
+        if (currentCar == nullptr || isFull())
+            return false;
+
+        return enqueue(currentCar);
+    }
+
+    bool releaseCar(car* carToRelease)
+    {
+        if (carToRelease == nullptr || isEmpty())
+            return false;
+
+        LinkedQueue<car*> temporary;
+        car* currentCar = nullptr;
+        bool removed = false;
+
+        while (dequeue(currentCar))
+        {
+            if (!removed && currentCar == carToRelease)
+                removed = true;
+            else
+                temporary.enqueue(currentCar);
+        }
+
+        while (temporary.dequeue(currentCar))
+            enqueue(currentCar);
+
+        return removed;
     }
 
     void releaseCar()
     {
-        assignedCar = nullptr;
+        car* currentCar = nullptr;
+        dequeue(currentCar);
     }
 
     void print() const
     {
         std::cout << "Wash Bay ID: " << ID
-                  << " | Assigned: " << (assignedCar != nullptr ? "Yes" : "No")
-                  << std::endl;
+                  << " | Cars: " << getCarCount()
+                  << " / " << capacity << std::endl;
     }
 };
 
