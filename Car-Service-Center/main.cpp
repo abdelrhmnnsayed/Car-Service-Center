@@ -90,9 +90,17 @@ bool AssignOneWaitingCar(Center& center, int timestep)
     }
     else
     {
-        center.getFreeWUBays().dequeue(washBay);
-        washBay->assignCar(currentCar);
+        if (!washBay->assignCar(currentCar))
+            return false;
+
         currentCar->setWashBay(washBay);
+
+        // A wash bay remains in the available list until it reaches capacity.
+        if (washBay->isFull())
+        {
+            WashBay* fullBay = nullptr;
+            center.getFreeWUBays().dequeue(fullBay);
+        }
     }
 
     currentCar->setStatus(car::SERV);
@@ -121,9 +129,13 @@ void ReleaseServiceBay(Center& center, car* currentCar)
     if (currentCar->getWashBay() != nullptr)
     {
         WashBay* bay = currentCar->getWashBay();
-        bay->releaseCar();
+        bool wasFull = bay->isFull();
+        bay->releaseCar(currentCar);
         currentCar->setWashBay(nullptr);
-        center.getFreeWUBays().enqueue(bay);
+
+        // A formerly full wash bay becomes available again after a car leaves.
+        if (wasFull)
+            center.getFreeWUBays().enqueue(bay);
     }
 }
 
