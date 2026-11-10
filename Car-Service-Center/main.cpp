@@ -47,45 +47,54 @@ bool RemoveOneWaitingCar(Center& center, car*& removedCar)
     return false;
 }
 
-bool AssignToRandomBay(Center& center, car* currentCar, int timestep)
+bool AssignOneWaitingCar(Center& center, int timestep)
 {
-    if (currentCar == nullptr)
-        return false;
-
+    // Choose a bay type first. If no bay of that type is free, no WAIT car is removed.
     int bayChoice = rand() % 100;
+    int bayType = (bayChoice < 60) ? 0 : ((bayChoice < 90) ? 1 : 2);
 
-    if (bayChoice < 60)
+    MechBay* mechanicalBay = nullptr;
+    ElecBay* electricalBay = nullptr;
+    WashBay* washBay = nullptr;
+
+    if (bayType == 0)
     {
-        MechBay* bay = nullptr;
-
-        if (!center.getFreeMUBays().peek(bay) || bay == nullptr)
+        if (!center.getFreeMUBays().peek(mechanicalBay) || mechanicalBay == nullptr)
             return false;
-
-        center.getFreeMUBays().dequeue(bay);
-        bay->assignCar(currentCar);
-        currentCar->setMechBay(bay);
     }
-    else if (bayChoice < 90)
+    else if (bayType == 1)
     {
-        ElecBay* bay = nullptr;
-
-        if (!center.getFreeEUBays().peek(bay) || bay == nullptr)
+        if (!center.getFreeEUBays().peek(electricalBay) || electricalBay == nullptr)
             return false;
-
-        center.getFreeEUBays().dequeue(bay);
-        bay->assignCar(currentCar);
-        currentCar->setElecBay(bay);
     }
     else
     {
-        WashBay* bay = nullptr;
-
-        if (!center.getFreeWUBays().peek(bay) || bay == nullptr)
+        if (!center.getFreeWUBays().peek(washBay) || washBay == nullptr)
             return false;
+    }
 
-        center.getFreeWUBays().dequeue(bay);
-        bay->assignCar(currentCar);
-        currentCar->setWashBay(bay);
+    car* currentCar = nullptr;
+
+    if (!RemoveOneWaitingCar(center, currentCar) || currentCar == nullptr)
+        return false;
+
+    if (bayType == 0)
+    {
+        center.getFreeMUBays().dequeue(mechanicalBay);
+        mechanicalBay->assignCar(currentCar);
+        currentCar->setMechBay(mechanicalBay);
+    }
+    else if (bayType == 1)
+    {
+        center.getFreeEUBays().dequeue(electricalBay);
+        electricalBay->assignCar(currentCar);
+        currentCar->setElecBay(electricalBay);
+    }
+    else
+    {
+        center.getFreeWUBays().dequeue(washBay);
+        washBay->assignCar(currentCar);
+        currentCar->setWashBay(washBay);
     }
 
     currentCar->setStatus(car::SERV);
@@ -205,7 +214,7 @@ int main()
             else if (destination == 1)
             {
                 currentCar->setStatus(car::ERLY);
-                center.getERLY().enqueue(currentCar, currentCar->getPT());
+                center.getERLY().enqueue(currentCar, -currentCar->getPT());
             }
             else
             {
@@ -323,16 +332,8 @@ int main()
         // If the selected bay type has no free bay, leave the car in WAIT.
         for (int i = 0; i < 6; i++)
         {
-            car* currentCar = nullptr;
-
-            if (!RemoveOneWaitingCar(center, currentCar))
-                break;
-
-            if (!AssignToRandomBay(center, currentCar, timestep))
-            {
-                // Restore the car to a WAIT list; it has not been assigned.
-                MoveToRandomWaitList(center, currentCar);
-            }
+            // If the randomly selected bay type is unavailable, no WAIT car is removed.
+            AssignOneWaitingCar(center, timestep);
         }
 
         // 2.9 and 2.10: Complete service after four timesteps.
