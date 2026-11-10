@@ -250,6 +250,7 @@ int main()
                 cancelledCar != nullptr)
             {
                 cancelledCar->setStatus(car::CNCL);
+                cancelledCar->setEndTime(timestep);
                 center.getCancelled().push(cancelledCar);
                 terminalCars++;
             }
@@ -321,6 +322,7 @@ int main()
             if (rand() % 100 < 20)
             {
                 currentCar->setStatus(car::CNCL);
+                currentCar->setEndTime(timestep);
                 center.getCancelled().push(currentCar);
                 terminalCars++;
             }
@@ -358,6 +360,7 @@ int main()
             if (rand() % 100 < 40)
             {
                 currentCar->setStatus(car::FNSH);
+                currentCar->setEndTime(timestep);
                 center.getFinished().push(currentCar);
                 terminalCars++;
             }
