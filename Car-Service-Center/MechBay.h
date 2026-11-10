@@ -1,6 +1,8 @@
 #ifndef MECH_BAY_H
 #define MECH_BAY_H
 
+#include <iostream>
+
 class car;
 
 class MechBay
@@ -34,6 +36,13 @@ public:
     void releaseCar()
     {
         assignedCar = nullptr;
+    }
+
+    void print() const
+    {
+        std::cout << "Mechanical Bay ID: " << ID
+                  << " | Assigned: " << (assignedCar != nullptr ? "Yes" : "No")
+                  << std::endl;
     }
 };
 
