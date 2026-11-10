@@ -3,6 +3,7 @@
 
 #include "priQueue.h"
 #include "Car.h"
+#include "DaigBay.h"
 
 class DIAG_List : public priQueue<car*>
 {
