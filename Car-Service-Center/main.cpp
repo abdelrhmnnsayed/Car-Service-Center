@@ -385,7 +385,23 @@ int main()
         }
 
         // 2.11: The UI prints the current contents of all lists.
-        ui.PrintTimestep(center, timestep);
+        ui.PrintTimestep(
+            center.getIDLE(),
+            center.getERLY(),
+            center.getLATE(),
+            center.getREDY(),
+            center.getFreeDUBays(),
+            center.getDIAG(),
+            center.getWAITMU(),
+            center.getWAITEU(),
+            center.getWAITWU(),
+            center.getFreeMUBays(),
+            center.getFreeEUBays(),
+            center.getFreeWUBays(),
+            center.getInService(),
+            center.getCancelled(),
+            center.getFinished(),
+            timestep);
     }
 
     ui.PrintSimulationEnd(center, timestep, CAR_COUNT);
