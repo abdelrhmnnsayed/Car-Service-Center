@@ -6,94 +6,379 @@
 
 using namespace std;
 
-const int CAR_COUNT = 1000; const int MAX_STEPS = 10000;
-void ToWait(Center& x, car* c) {
-    Service* s = nullptr;
-    if (!c->getNextService(s) || !s) { c->setStatus(car::FNSH); x.getFinished().push(c); return; }
-    c->setStatus(car::WAIT);
-    if (s->getType() == Service::MECHANICAL) x.getWAITMU().enqueue(c);
-    else if (s->getType() == Service::ELECTRICAL) x.getWAITEU().enqueue(c);
-    else x.getWAITWU().enqueue(c);
+const int CAR_COUNT = 1000;
+const int MAX_STEPS = 10000;
+
+void MoveToRandomWaitList(Center& center, car* currentCar)
+{
+    if (currentCar == nullptr)
+        return;
+
+    currentCar->setStatus(car::WAIT);
+
+    int choice = rand() % 3;
+
+    if (choice == 0)
+        center.getWAITMU().enqueue(currentCar);
+    else if (choice == 1)
+        center.getWAITEU().enqueue(currentCar);
+    else
+        center.getWAITWU().enqueue(currentCar);
 }
-int main() {
+
+bool RemoveOneWaitingCar(Center& center, car*& removedCar)
+{
+    int start = rand() % 3;
+
+    for (int i = 0; i < 3; i++)
+    {
+        int choice = (start + i) % 3;
+
+        if (choice == 0 && !center.getWAITMU().isEmpty())
+            return center.getWAITMU().dequeue(removedCar);
+
+        if (choice == 1 && !center.getWAITEU().isEmpty())
+            return center.getWAITEU().dequeue(removedCar);
+
+        if (choice == 2 && !center.getWAITWU().isEmpty())
+            return center.getWAITWU().dequeue(removedCar);
+    }
+
+    return false;
+}
+
+bool AssignToRandomBay(Center& center, car* currentCar, int timestep)
+{
+    if (currentCar == nullptr)
+        return false;
+
+    int bayChoice = rand() % 100;
+
+    if (bayChoice < 60)
+    {
+        MechBay* bay = nullptr;
+
+        if (!center.getFreeMUBays().peek(bay) || bay == nullptr)
+            return false;
+
+        center.getFreeMUBays().dequeue(bay);
+        bay->assignCar(currentCar);
+        currentCar->setMechBay(bay);
+    }
+    else if (bayChoice < 90)
+    {
+        ElecBay* bay = nullptr;
+
+        if (!center.getFreeEUBays().peek(bay) || bay == nullptr)
+            return false;
+
+        center.getFreeEUBays().dequeue(bay);
+        bay->assignCar(currentCar);
+        currentCar->setElecBay(bay);
+    }
+    else
+    {
+        WashBay* bay = nullptr;
+
+        if (!center.getFreeWUBays().peek(bay) || bay == nullptr)
+            return false;
+
+        center.getFreeWUBays().dequeue(bay);
+        bay->assignCar(currentCar);
+        currentCar->setWashBay(bay);
+    }
+
+    currentCar->setStatus(car::SERV);
+    center.getInService().enqueue(currentCar, -(timestep + 4));
+    return true;
+}
+
+void ReleaseServiceBay(Center& center, car* currentCar)
+{
+    if (currentCar->getMechBay() != nullptr)
+    {
+        MechBay* bay = currentCar->getMechBay();
+        bay->releaseCar();
+        currentCar->setMechBay(nullptr);
+        center.getFreeMUBays().enqueue(bay);
+    }
+
+    if (currentCar->getElecBay() != nullptr)
+    {
+        ElecBay* bay = currentCar->getElecBay();
+        bay->releaseCar();
+        currentCar->setElecBay(nullptr);
+        center.getFreeEUBays().enqueue(bay);
+    }
+
+    if (currentCar->getWashBay() != nullptr)
+    {
+        WashBay* bay = currentCar->getWashBay();
+        bay->releaseCar();
+        currentCar->setWashBay(nullptr);
+        center.getFreeWUBays().enqueue(bay);
+    }
+}
+
+int main()
+{
     srand(static_cast<unsigned int>(time(nullptr)));
-    Center x; car* cars[CAR_COUNT];
-    DiagBay db[5] = {DiagBay(1),DiagBay(2),DiagBay(3),DiagBay(4),DiagBay(5)};
-    MechBay mb[6] = {MechBay(1),MechBay(2),MechBay(3),MechBay(4),MechBay(5),MechBay(6)};
-    ElecBay eb[4] = {ElecBay(1),ElecBay(2),ElecBay(3),ElecBay(4)};
-    WashBay wb[3] = {WashBay(1),WashBay(2),WashBay(3)};
-    for(int i=0;i<5;i++) x.getFreeDUBays().enqueue(&db[i]);
-    for(int i=0;i<6;i++) x.getFreeMUBays().enqueue(&mb[i]);
-    for(int i=0;i<4;i++) x.getFreeEUBays().enqueue(&eb[i]);
-    for(int i=0;i<3;i++) x.getFreeWUBays().enqueue(&wb[i]);
-    int vt=8;
-    for(int i=0;i<CAR_COUNT;i++){
-        int pt = vt + (rand()%15) - 7;
-        cars[i]=new car(i+1,pt,vt,3+(rand()%8)); vt+=1+(rand()%3);
-        int n=1+rand()%3;
-        for(int j=0;j<n;j++) cars[i]->addService(static_cast<Service::ServiceType>(rand()%3),3);
-        x.getIDLE().enqueue(cars[i]);
+
+    Center center;
+    car* cars[CAR_COUNT];
+
+    DiagBay diagnosisBays[5] = {
+        DiagBay(1), DiagBay(2), DiagBay(3), DiagBay(4), DiagBay(5)
+    };
+
+    MechBay mechanicalBays[6] = {
+        MechBay(1), MechBay(2), MechBay(3),
+        MechBay(4), MechBay(5), MechBay(6)
+    };
+
+    ElecBay electricalBays[4] = {
+        ElecBay(1), ElecBay(2), ElecBay(3), ElecBay(4)
+    };
+
+    WashBay washBays[3] = {
+        WashBay(1), WashBay(2), WashBay(3)
+    };
+
+    for (int i = 0; i < 5; i++)
+        center.getFreeDUBays().enqueue(&diagnosisBays[i]);
+
+    for (int i = 0; i < 6; i++)
+        center.getFreeMUBays().enqueue(&mechanicalBays[i]);
+
+    for (int i = 0; i < 4; i++)
+        center.getFreeEUBays().enqueue(&electricalBays[i]);
+
+    for (int i = 0; i < 3; i++)
+        center.getFreeWUBays().enqueue(&washBays[i]);
+
+    // Generate at least 1000 cars and initially place every car in IDLE.
+    for (int i = 0; i < CAR_COUNT; i++)
+    {
+        int vt = 1 + rand() % 1000;
+        int pt = 1 + rand() % 1000;
+        int dd = 1 + rand() % 10;
+
+        cars[i] = new car(i + 1, pt, vt, dd);
+        cars[i]->setStatus(car::IDLE);
+
+        int numberOfServices = 1 + rand() % 3;
+
+        for (int j = 0; j < numberOfServices; j++)
+        {
+            Service::ServiceType serviceType =
+                static_cast<Service::ServiceType>(rand() % 3);
+
+            int duration = 1 + rand() % 8;
+            cars[i]->addService(serviceType, duration);
+        }
+
+        center.getIDLE().InsertCar(cars[i]);
     }
-    int t=0, terminal=0;
-    while(terminal<CAR_COUNT && t<MAX_STEPS){
-        ++t;
-        for(int i=0;i<30;i++){
-            car* c=nullptr; if(!x.getIDLE().peek(c)||!c||c->getVT()>t) break;
-            x.getIDLE().dequeue(c);
-            if(c->getVT()<c->getPT()){
-                c->setStatus(car::ERLY);
-                x.getERLY().enqueue(c,c->getPT());
+
+    int timestep = 0;
+    int terminalCars = 0;
+
+    while (terminalCars < CAR_COUNT && timestep < MAX_STEPS)
+    {
+        timestep++;
+
+        // 2.1: Take up to 50 cars from IDLE and distribute them randomly.
+        for (int i = 0; i < 50; i++)
+        {
+            car* currentCar = nullptr;
+
+            if (!center.getIDLE().dequeue(currentCar) || currentCar == nullptr)
+                break;
+
+            int destination = rand() % 3;
+
+            if (destination == 0)
+            {
+                currentCar->setStatus(car::LATE);
+                center.getLATE().enqueue(currentCar);
             }
-            else if(c->getVT()>c->getPT()){
-                c->setStatus(car::LATE);
-                x.getLATE().enqueue(c);
+            else if (destination == 1)
+            {
+                currentCar->setStatus(car::ERLY);
+                center.getERLY().enqueue(currentCar, currentCar->getPT());
             }
-            else{
-                c->setStatus(car::REDY);
-                x.getREDY().enqueue(c);
-            }
-        }
-        for(int i=0;i<3;i++){
-            car* c=nullptr; int p=0;
-            if(x.getERLY().dequeue(c,p)&&c){c->setStatus(car::REDY);x.getREDY().enqueue(c);}
-            if(x.getLATE().dequeue(c)&&c){c->setStatus(car::REDY);x.getREDY().enqueue(c);}
-        }
-        for(int i=0;i<5;i++){
-            DiagBay* b=nullptr; car* c=nullptr;
-            if(!x.getFreeDUBays().dequeue(b)) break;
-            if(!x.getREDY().dequeue(c)){x.getFreeDUBays().enqueue(b);break;}
-            b->assignCar(c);c->setDiagBay(b);c->setStatus(car::DIAG);x.getDIAG().enqueue(c,-(t+3));
-        }
-        while(!x.getDIAG().isEmpty()){
-            car* c=nullptr;int p=0;if(!x.getDIAG().peek(c,p)||p < -t)break;
-            x.getDIAG().dequeue(c,p);if(!c)continue;
-            DiagBay* b=c->getDiagBay();if(b){b->releaseCar();c->setDiagBay(nullptr);x.getFreeDUBays().enqueue(b);} ToWait(x,c);
-        }
-        for(int i=0;i<4;i++){
-            int choice=rand()%3;car* c=nullptr;Service* s=nullptr;bool started=false;
-            for(int a=0;a<3&&!started;a++){
-                int k=(choice+a)%3;
-                if(k==0){MechBay* b=nullptr;if(x.getWAITMU().peek(c)&&x.getFreeMUBays().peek(b)){x.getWAITMU().dequeue(c);x.getFreeMUBays().dequeue(b);b->assignCar(c);c->setMechBay(b);started=true;}}
-                else if(k==1){ElecBay* b=nullptr;if(x.getWAITEU().peek(c)&&x.getFreeEUBays().peek(b)){x.getWAITEU().dequeue(c);x.getFreeEUBays().dequeue(b);b->assignCar(c);c->setElecBay(b);started=true;}}
-                else {WashBay* b=nullptr;if(x.getWAITWU().peek(c)&&x.getFreeWUBays().peek(b)){x.getWAITWU().dequeue(c);x.getFreeWUBays().dequeue(b);b->assignCar(c);c->setWashBay(b);started=true;}}
-                if(started){c->getNextService(s);c->setStatus(car::SERV);x.getInService().enqueue(c,-(t+3));}
+            else
+            {
+                currentCar->setStatus(car::REDY);
+                center.getREDY().enqueue(currentCar);
             }
         }
-        while(!x.getInService().isEmpty()){
-            car* c=nullptr;int p=0;if(!x.getInService().peek(c,p)||p < -t)break;
-            x.getInService().dequeue(c,p);if(!c)continue;
-            Service* s=nullptr;if(c->removeNextService(s))delete s;
-            if(c->getMechBay()){MechBay* b=c->getMechBay();b->releaseCar();c->setMechBay(nullptr);x.getFreeMUBays().enqueue(b);}
-            if(c->getElecBay()){ElecBay* b=c->getElecBay();b->releaseCar();c->setElecBay(nullptr);x.getFreeEUBays().enqueue(b);}
-            if(c->getWashBay()){WashBay* b=c->getWashBay();b->releaseCar();c->setWashBay(nullptr);x.getFreeWUBays().enqueue(b);}
-            Service* next=nullptr;if(c->getNextService(next))ToWait(x,c);else{c->setStatus(car::FNSH);x.getFinished().push(c);terminal++;}
+
+        // 2.2: Move up to the top six ERLY cars to REDY.
+        for (int i = 0; i < 6; i++)
+        {
+            car* currentCar = nullptr;
+            int priority = 0;
+
+            if (!center.getERLY().dequeue(currentCar, priority))
+                break;
+
+            if (currentCar != nullptr)
+            {
+                currentCar->setStatus(car::REDY);
+                center.getREDY().enqueue(currentCar);
+            }
         }
-        if(rand()%4==0){car* c=nullptr;if(x.getLATE().CancelRandomCar(c)&&c){c->setStatus(car::CNCL);x.getCancelled().push(c);terminal++;}}
-        if(t%25==0) cout<<"Timestep "<<t<<" | Finished "<<x.getFinished().Count()<<" | Cancelled "<<x.getCancelled().Count()<<" | IDLE "<<x.getIDLE().Count()<<endl;
+
+        // 2.3: With probability 10%, cancel a random non-front LATE car.
+        if (rand() % 100 < 10)
+        {
+            car* cancelledCar = nullptr;
+
+            if (center.getLATE().RemoveRandomNonTopCar(cancelledCar) &&
+                cancelledCar != nullptr)
+            {
+                cancelledCar->setStatus(car::CNCL);
+                center.getCancelled().push(cancelledCar);
+                terminalCars++;
+            }
+        }
+
+        // 2.4: Move up to the top six LATE cars to REDY.
+        for (int i = 0; i < 6; i++)
+        {
+            car* currentCar = nullptr;
+
+            if (!center.getLATE().dequeue(currentCar))
+                break;
+
+            if (currentCar != nullptr)
+            {
+                currentCar->setStatus(car::REDY);
+                center.getREDY().enqueue(currentCar);
+            }
+        }
+
+        // 2.5 and 2.6: Assign REDY cars to every available diagnosis bay.
+        while (!center.getFreeDUBays().isEmpty() &&
+               !center.getREDY().isEmpty())
+        {
+            DiagBay* bay = nullptr;
+            car* currentCar = nullptr;
+
+            if (!center.getFreeDUBays().dequeue(bay) || bay == nullptr)
+                break;
+
+            if (!center.getREDY().dequeue(currentCar) || currentCar == nullptr)
+            {
+                center.getFreeDUBays().enqueue(bay);
+                break;
+            }
+
+            bay->assignCar(currentCar);
+            currentCar->setDiagBay(bay);
+            currentCar->setStatus(car::DIAG);
+
+            // Negative priority makes the earliest completion time come first.
+            center.getDIAG().enqueue(currentCar, -(timestep + 3));
+        }
+
+        // 2.7: Move all cars whose three diagnosis timesteps have elapsed.
+        while (!center.getDIAG().isEmpty())
+        {
+            car* currentCar = nullptr;
+            int completionPriority = 0;
+
+            if (!center.getDIAG().peek(currentCar, completionPriority) ||
+                completionPriority < -timestep)
+                break;
+
+            center.getDIAG().dequeue(currentCar, completionPriority);
+
+            if (currentCar == nullptr)
+                continue;
+
+            DiagBay* bay = currentCar->getDiagBay();
+
+            if (bay != nullptr)
+            {
+                bay->releaseCar();
+                currentCar->setDiagBay(nullptr);
+                center.getFreeDUBays().enqueue(bay);
+            }
+
+            if (rand() % 100 < 20)
+            {
+                currentCar->setStatus(car::CNCL);
+                center.getCancelled().push(currentCar);
+                terminalCars++;
+            }
+            else
+            {
+                MoveToRandomWaitList(center, currentCar);
+            }
+        }
+
+        // 2.8: Try to assign up to six WAIT cars to randomly selected bay types.
+        // If the selected bay type has no free bay, leave the car in WAIT.
+        for (int i = 0; i < 6; i++)
+        {
+            car* currentCar = nullptr;
+
+            if (!RemoveOneWaitingCar(center, currentCar))
+                break;
+
+            if (!AssignToRandomBay(center, currentCar, timestep))
+            {
+                // Restore the car to a WAIT list; it has not been assigned.
+                MoveToRandomWaitList(center, currentCar);
+            }
+        }
+
+        // 2.9 and 2.10: Complete service after four timesteps.
+        while (!center.getInService().isEmpty())
+        {
+            car* currentCar = nullptr;
+            int completionPriority = 0;
+
+            if (!center.getInService().peek(currentCar, completionPriority) ||
+                completionPriority < -timestep)
+                break;
+
+            center.getInService().dequeue(currentCar, completionPriority);
+
+            if (currentCar == nullptr)
+                continue;
+
+            ReleaseServiceBay(center, currentCar);
+
+            if (rand() % 100 < 40)
+            {
+                currentCar->setStatus(car::FNSH);
+                center.getFinished().push(currentCar);
+                terminalCars++;
+            }
+            else
+            {
+                MoveToRandomWaitList(center, currentCar);
+            }
+        }
+
+        // 2.11: Print the current contents of all lists each timestep.
+        cout << "\n========== TIMESTEP " << timestep << " ==========\n";
+        center.PrintAll();
+        cout << "Terminal cars: " << terminalCars
+             << " / " << CAR_COUNT << endl;
     }
-    cout<<"Simulation ended at timestep "<<t<<endl;
-    cout<<"Finished: "<<x.getFinished().Count()<<" | Cancelled: "<<x.getCancelled().Count()<<" | Generated: "<<CAR_COUNT<<endl;
-    x.PrintAll();
-    for(int i=0;i<CAR_COUNT;i++) delete cars[i];
+
+    cout << "\n========== SIMULATION ENDED ==========\n";
+    cout << "Final timestep: " << timestep << endl;
+    cout << "Finished: " << center.getFinished().Count() << endl;
+    cout << "Cancelled: " << center.getCancelled().Count() << endl;
+    cout << "Terminal cars: " << terminalCars << " / " << CAR_COUNT << endl;
+
+    for (int i = 0; i < CAR_COUNT; i++)
+        delete cars[i];
+
     return 0;
 }
