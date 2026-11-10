@@ -7,7 +7,7 @@
 class UI
 {
 public:
-    void PrintTimestep(const Center& center, int timestep) const
+    void PrintTimestep(Center& center, int timestep) const
     {
         std::cout << "\n========== TIMESTEP " << timestep << " ==========\n";
         center.PrintAll();
