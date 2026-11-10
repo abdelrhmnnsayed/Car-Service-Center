@@ -24,15 +24,30 @@ public:
     void Print() const
     {
         Node<car*>* current = frontPtr;
-        cout << "Waiting cars:" << endl;
+        std::cout << "Wash waiting cars:" << std::endl;
+
         while (current != nullptr)
         {
             car* currentCar = current->getItem();
+
             if (currentCar != nullptr)
+            {
                 currentCar->print();
+                Service* nextService = nullptr;
+
+                if (currentCar->getNextService(nextService) && nextService != nullptr)
+                {
+                    std::cout << "  Next service duration: "
+                              << nextService->getDuration() << std::endl;
+                }
+            }
+
             current = current->getNext();
         }
-        cout << "Total service time: " << GetTotalServiceTime() << endl;
+
+        std::cout << "Total cars waiting: " << Count() << std::endl;
+        std::cout << "Total remaining service duration: "
+                  << GetTotalServiceTime() << std::endl;
     }
 
     int Count() const
