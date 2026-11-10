@@ -170,17 +170,10 @@ bool LinkedQueue<T>::peek(T& frntEntry) const
 template <typename T>
 LinkedQueue<T>::~LinkedQueue()
 {
-	//Note that the cout statements here is just for learning purpose
-	//They should be normally removed from the destructor
-	std::cout << "\nStarting LinkedQueue destructor...";
-	std::cout << "\nFreeing all nodes in the queue...";
-
-	//Free all nodes in the queue
-	T temp;
-	while (dequeue(temp));
-
-	std::cout << "\n Is LinkedQueue Empty now?? ==> " << std::boolalpha << isEmpty();
-	std::cout << "\nEnding LinkedQueue destructor..." << std::endl;
+    // The queue owns its nodes, not the objects stored in those nodes.
+    // Dequeueing frees every node without deleting pointer-valued entries.
+    T temp;
+    while (dequeue(temp)) {}
 }
 
 #endif
