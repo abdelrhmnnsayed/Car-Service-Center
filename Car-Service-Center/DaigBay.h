@@ -1,6 +1,8 @@
 #ifndef DIAG_BAY_H
 #define DIAG_BAY_H
 
+#include <iostream>
+
 class car;
 
 class DiagBay
@@ -34,6 +36,13 @@ public:
     void releaseCar()
     {
         assignedCar = nullptr;
+    }
+
+    void print() const
+    {
+        std::cout << "Diagnosis Bay ID: " << ID
+                  << " | Assigned: " << (assignedCar != nullptr ? "Yes" : "No")
+                  << std::endl;
     }
 };
 
