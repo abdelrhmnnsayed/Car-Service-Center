@@ -13,7 +13,7 @@ public:
     void Print() const {
         Node<WashBay*>* p = frontPtr;
         cout << "Free wash bays:" << endl;
-        while (p) { if (p->getItem()) cout << "Bay ID: " << p->getItem()->getID() << endl; p = p->getNext(); }
+        while (p) { if (p->getItem()) p->getItem()->print(); p = p->getNext(); }
         cout << "Count: " << Count() << endl;
     }
 };
