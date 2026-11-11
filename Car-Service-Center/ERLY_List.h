@@ -3,7 +3,7 @@
 #define ERLY_LIST_H
 
 #include "priQueue.h"
-#include "car.h"
+#include "Car.h"
 #include <cstdlib>
 
 class ERLY_List : public priQueue<car*>
@@ -48,6 +48,25 @@ public:
 
         delete current;
         return true;
+    }
+    int Count() const
+    {
+        return priQueue<car*>::Count();
+    }
+
+    void Print() const
+    {
+        priNode<car*>* current = head;
+        int priority = 0;
+        cout << "ERLY cars (priority order):" << endl;
+        while (current != nullptr)
+        {
+            car* currentCar = current->getItem(priority);
+            if (currentCar != nullptr)
+                currentCar->print();
+            current = current->getNext();
+        }
+        cout << "Total ERLY cars: " << Count() << endl;
     }
 };
 

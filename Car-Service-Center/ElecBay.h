@@ -1,6 +1,8 @@
 #ifndef ELEC_BAY_H
 #define ELEC_BAY_H
 
+#include <iostream>
+
 class car;
 
 class ElecBay
@@ -34,6 +36,13 @@ public:
     void releaseCar()
     {
         assignedCar = nullptr;
+    }
+
+    void print() const
+    {
+        std::cout << "Electrical Bay ID: " << ID
+                  << " | Assigned: " << (assignedCar != nullptr ? "Yes" : "No")
+                  << std::endl;
     }
 };
 

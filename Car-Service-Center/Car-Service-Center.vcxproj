@@ -141,6 +141,20 @@
   <ItemGroup>
     <ClInclude Include="ArrayStack.h" />
     <ClInclude Include="Car.h" />
+    <ClInclude Include="Center.h" />
+    <ClInclude Include="Cancelled_List.h" />
+    <ClInclude Include="DIAG_List.h" />
+    <ClInclude Include="Finished_List.h" />
+    <ClInclude Include="Free_DU_List.h" />
+    <ClInclude Include="Free_EU_List.h" />
+    <ClInclude Include="Free_MU_List.h" />
+    <ClInclude Include="Free_WU_List.h" />
+    <ClInclude Include="InServ_List.h" />
+    <ClInclude Include="LATE_List.h" />
+    <ClInclude Include="REDY_List.h" />
+    <ClInclude Include="WAIT_EU.h" />
+    <ClInclude Include="WAIT_MU.h" />
+    <ClInclude Include="WAIT_WU.h" />
     <ClInclude Include="DaigBay.h" />
     <ClInclude Include="ElecBay.h" />
     <ClInclude Include="ERLY_List.h" />
@@ -154,6 +168,7 @@
     <ClInclude Include="Service.h" />
     <ClInclude Include="StackADT.h" />
     <ClInclude Include="WashBay.h" />
+    <ClInclude Include="UI.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="main.cpp" />

@@ -60,6 +60,51 @@
     <ClInclude Include="ERLY_List.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="UI.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="Center.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="Cancelled_List.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="DIAG_List.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="Finished_List.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="Free_DU_List.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="Free_EU_List.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="Free_MU_List.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="Free_WU_List.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="InServ_List.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="LATE_List.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="REDY_List.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="WAIT_EU.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="WAIT_MU.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="WAIT_WU.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="main.cpp">

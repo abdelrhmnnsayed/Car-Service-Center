@@ -40,6 +40,7 @@ private:
     int PT;
     int VT;
     int DD;
+    int endTime;
 
     CarStatus status;
     SequenceType sequenceType;
@@ -58,6 +59,7 @@ public:
         PT = pt;
         VT = vt;
         DD = dd;
+        endTime = 0;
 
         status = IDLE;
         sequenceType = SS;
@@ -82,6 +84,8 @@ public:
     int getPT() const { return PT; }
     int getVT() const { return VT; }
     int getDD() const { return DD; }
+    int getEndTime() const { return endTime; }
+    void setEndTime(int time) { endTime = time; }
 
     CarStatus getStatus() const { return status; }
     SequenceType getSequenceType() const { return sequenceType; }
@@ -105,6 +109,24 @@ public:
     {
         Service* newService = new Service(type, duration);
         services.enqueue(newService);
+    }
+
+    int getTotalServiceDuration()
+    {
+        int total = 0;
+        LinkedQueue<Service*> tempQueue;
+        Service* current;
+
+        while (services.dequeue(current))
+        {
+            total += current->getDuration();
+            tempQueue.enqueue(current);
+        }
+
+        while (tempQueue.dequeue(current))
+            services.enqueue(current);
+
+        return total;
     }
 
     bool getNextService(Service*& service)
@@ -178,5 +200,32 @@ public:
             << (sequenceType == SS ? "SS" : "FS") << endl;
     }
 };
+
+inline ostream& operator<<(ostream& out, const car* currentCar)
+{
+    if (currentCar == nullptr)
+        return out << "(null car)";
+
+    out << "Car ID: " << currentCar->getCID()
+        << " | PT: " << currentCar->getPT()
+        << " | VT: " << currentCar->getVT()
+        << " | DD: " << currentCar->getDD()
+        << " | Status: ";
+
+    switch (currentCar->getStatus())
+    {
+    case car::IDLE: out << "IDLE"; break;
+    case car::ERLY: out << "ERLY"; break;
+    case car::LATE: out << "LATE"; break;
+    case car::REDY: out << "REDY"; break;
+    case car::DIAG: out << "DIAG"; break;
+    case car::WAIT: out << "WAIT"; break;
+    case car::SERV: out << "SERV"; break;
+    case car::CNCL: out << "CNCL"; break;
+    case car::FNSH: out << "FNSH"; break;
+    }
+
+    return out;
+}
 
 #endif
