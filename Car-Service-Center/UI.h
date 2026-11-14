@@ -45,28 +45,24 @@ public:
                   << " EB=" << freeElectricalBays.Count()
                   << " WB=" << freeWashBays.Count() << "\n";
 
-        // Full list details are printed periodically instead of dumping
-        // every car on every timestep. This keeps the simulation responsive
-        // while still allowing the user to inspect all lists during the run.
-        if (timestep == 1 || timestep % 50 == 0)
-        {
-            std::cout << "\n--- Detailed list snapshot ---\n";
-            idle.Print();
-            early.Print();
-            late.Print();
-            ready.Print();
-            freeDiagnosisBays.Print();
-            diagnosis.Print();
-            waitingMechanical.Print();
-            waitingElectrical.Print();
-            waitingWash.Print();
-            freeMechanicalBays.Print();
-            freeElectricalBays.Print();
-            freeWashBays.Print();
-            inService.Print();
-            cancelled.Print();
-            finished.Print();
-        }
+        // Print every list at every timestep. IDLE_List::Print() limits its
+        // output to the first 15 cars, as required by the project interface.
+        std::cout << "\n--- List contents ---\n";
+        idle.Print();
+        early.Print();
+        late.Print();
+        ready.Print();
+        freeDiagnosisBays.Print();
+        diagnosis.Print();
+        waitingMechanical.Print();
+        waitingElectrical.Print();
+        waitingWash.Print();
+        freeMechanicalBays.Print();
+        freeElectricalBays.Print();
+        freeWashBays.Print();
+        inService.Print();
+        cancelled.Print();
+        finished.Print();
     }
 
     void PrintSimulationEnd(Center& center, int timestep, int generatedCars) const
