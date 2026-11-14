@@ -45,24 +45,27 @@ public:
                   << " EB=" << freeElectricalBays.Count()
                   << " WB=" << freeWashBays.Count() << "\n";
 
-        // Print every list at every timestep. IDLE_List::Print() limits its
-        // output to the first 15 cars, as required by the project interface.
-        std::cout << "\n--- List contents ---\n";
-        idle.Print();
-        early.Print();
-        late.Print();
-        ready.Print();
-        freeDiagnosisBays.Print();
-        diagnosis.Print();
-        waitingMechanical.Print();
-        waitingElectrical.Print();
-        waitingWash.Print();
-        freeMechanicalBays.Print();
-        freeElectricalBays.Print();
-        freeWashBays.Print();
-        inService.Print();
-        cancelled.Print();
-        finished.Print();
+        // Keep detailed output manageable: show all list contents initially
+        // and then every 50 timesteps. Summary counts above print every timestep.
+        if (timestep == 1 || timestep % 50 == 0)
+        {
+            std::cout << "\n--- List contents ---\n";
+            idle.Print();
+            early.Print();
+            late.Print();
+            ready.Print();
+            freeDiagnosisBays.Print();
+            diagnosis.Print();
+            waitingMechanical.Print();
+            waitingElectrical.Print();
+            waitingWash.Print();
+            freeMechanicalBays.Print();
+            freeElectricalBays.Print();
+            freeWashBays.Print();
+            inService.Print();
+            cancelled.Print();
+            finished.Print();
+        }
     }
 
     void PrintSimulationEnd(Center& center, int timestep, int generatedCars) const
