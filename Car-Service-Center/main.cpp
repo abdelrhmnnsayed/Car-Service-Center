@@ -402,6 +402,9 @@ int main()
             center.getCancelled(),
             center.getFinished(),
             timestep);
+
+        cout << "\nPress Enter to continue to the next timestep...";
+        cin.get();
     }
 
     ui.PrintSimulationEnd(center, timestep, CAR_COUNT);
