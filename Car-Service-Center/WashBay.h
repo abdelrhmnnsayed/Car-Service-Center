@@ -17,7 +17,11 @@ public:
     WashBay(int id, int cap = 5)
     {
         ID = id;
-        capacity = (cap > 0) ? cap : 1;
+
+        if (cap > 0)
+            capacity = cap;
+        else
+            capacity = 1;
     }
 
     int getID() const
