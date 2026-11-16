@@ -1,4 +1,5 @@
 #include <iostream>
+#include <string>
 #include <cstdlib>
 #include <ctime>
 #include "Car.h"
@@ -207,6 +208,7 @@ int main()
 
     int timestep = 0;
     int terminalCars = 0;
+    bool pauseEachTimestep = true;
 
     while (terminalCars < CAR_COUNT)
     {
@@ -403,8 +405,19 @@ int main()
             center.getFinished(),
             timestep);
 
-        cout << "\nPress Enter to continue to the next timestep...";
-        cin.get();
+        if (pauseEachTimestep)
+        {
+            cout << "\nPress Enter for the next timestep, or type 'q' to run to the end: ";
+
+            string command;
+            getline(cin, command);
+
+            if (command == "q" || command == "Q")
+            {
+                pauseEachTimestep = false;
+                cout << "Running continuously until the simulation finishes...\n";
+            }
+        }
     }
 
     ui.PrintSimulationEnd(center, timestep, CAR_COUNT);
