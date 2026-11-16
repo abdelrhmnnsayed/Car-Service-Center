@@ -50,7 +50,12 @@ bool AssignOneWaitingCar(Center& center, int timestep)
 {
     // Choose a bay type first. If no bay of that type is free, no WAIT car is removed.
     int bayChoice = rand() % 100;
-    int bayType = (bayChoice < 60) ? 0 : ((bayChoice < 90) ? 1 : 2);
+    int bayType = 2;
+
+    if (bayChoice < 60)
+        bayType = 0;
+    else if (bayChoice < 90)
+        bayType = 1;
 
     MechBay* mechanicalBay = nullptr;
     ElecBay* electricalBay = nullptr;

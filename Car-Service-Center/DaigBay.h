@@ -40,9 +40,14 @@ public:
 
     void print() const
     {
-        std::cout << "Diagnosis Bay ID: " << ID
-                  << " | Assigned: " << (assignedCar != nullptr ? "Yes" : "No")
-                  << std::endl;
+        std::cout << "Diagnosis Bay ID: " << ID << " | Assigned: ";
+
+        if (assignedCar != nullptr)
+            std::cout << "Yes";
+        else
+            std::cout << "No";
+
+        std::cout << std::endl;
     }
 };
 
