@@ -196,8 +196,14 @@ public:
         case FNSH: cout << "FNSH"; break;
         }
 
-        cout << " | Sequence: "
-            << (sequenceType == SS ? "SS" : "FS") << endl;
+        cout << " | Sequence: ";
+
+        if (sequenceType == SS)
+            cout << "SS";
+        else
+            cout << "FS";
+
+        cout << endl;
     }
 };
 
