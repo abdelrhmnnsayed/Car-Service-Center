@@ -35,11 +35,12 @@ public:
 
             if (currentCar != nullptr)
             {
-                currentCar->print();
+                std::cout << "[" << currentCar->getCID() << ", ";
                 if (currentCar->getDiagBay() != nullptr)
-                    std::cout << "  Diagnosis bay ID: "
-                              << currentCar->getDiagBay()->getID() << std::endl;
-                std::cout << "  Expected completion timestep: " << -priority << std::endl;
+                    std::cout << "D" << currentCar->getDiagBay()->getID();
+                else
+                    std::cout << "-";
+                std::cout << "]" << std::endl;
             }
 
             current = current->getNext();
