@@ -25,19 +25,16 @@ public:
         Finished_List& finished,
         int timestep) const
     {
-        std::cout << "\nCurrent Timestep: " << timestep << "\n";
+        std::cout << "Current Timestep: " << timestep << "\n";
         std::cout << "============================================================\n";
         std::cout << "IDLE Cars [CarID, VT, PT] -- first 15 of "
                   << idle.Count() << " cars\n";
         idle.Print();
 
-        std::cout << "\nERLY Cars [CarID, VT, PT] -- all cars\n";
+        std::cout << "\nERLY & LATE & REDY Cars [CarID, VT, PT]\n";
         early.Print();
 
-        std::cout << "\nLATE Cars [CarID, VT, PT] -- all cars\n";
         late.Print();
-
-        std::cout << "\nREDY Cars [CarID, VT, PT] -- all cars\n";
         ready.Print();
 
         std::cout << "\nFree Diagnosis Bays IDs\n";
@@ -46,7 +43,7 @@ public:
         std::cout << "\nDIAG Cars [CarID, Diag Bay ID] -- all cars\n";
         diagnosis.Print();
 
-        std::cout << "\nCars Waiting for Service [CarID, Next Service Time]\n";
+        std::cout << "\nCars waiting for Service [CarID, next Serv Time]\n";
         std::cout << "Mechanical (MB) waiting cars\n";
         waitingMechanical.Print();
         std::cout << "Electrical (EB) waiting cars\n";
@@ -72,7 +69,7 @@ public:
         finished.Print();
 
         std::cout << "\n============================================================\n";
-        std::cout << "Press any key then Enter to move to next step.\n";
+        std::cout << "Press ANY KEY To MOVE To NEXT STEP !";
     }
 
     void PrintSimulationEnd(Center& center, int timestep, int generatedCars) const
