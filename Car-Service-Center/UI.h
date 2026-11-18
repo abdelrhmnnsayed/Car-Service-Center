@@ -25,43 +25,54 @@ public:
         Finished_List& finished,
         int timestep) const
     {
-        std::cout << "\n========== TIMESTEP " << timestep << " ==========\n";
-        std::cout << "Cars: IDLE=" << idle.Count()
-                  << " ERLY=" << early.Count()
-                  << " LATE=" << late.Count()
-                  << " REDY=" << ready.Count()
-                  << " DIAG=" << diagnosis.Count()
-                  << " WAIT(M/E/W)=" << waitingMechanical.Count()
-                  << "/" << waitingElectrical.Count()
-                  << "/" << waitingWash.Count()
-                  << " SERV=" << inService.Count()
-                  << " FNSH=" << finished.Count()
-                  << " CNCL=" << cancelled.Count()
-                  << " | Terminal=" << finished.Count() + cancelled.Count()
-                  << "\n";
-
-        std::cout << "Free bays: DIAG=" << freeDiagnosisBays.Count()
-                  << " MB=" << freeMechanicalBays.Count()
-                  << " EB=" << freeElectricalBays.Count()
-                  << " WB=" << freeWashBays.Count() << "\n";
-
-        // Print all list contents at every timestep so each pause shows the full state.
-        std::cout << "\n--- List contents ---\n";
+        std::cout << "\nCurrent Timestep: " << timestep << "\n";
+        std::cout << "============================================================\n";
+        std::cout << "IDLE Cars [CarID, VT, PT] -- first 15 of "
+                  << idle.Count() << " cars\n";
         idle.Print();
+
+        std::cout << "\nERLY Cars [CarID, VT, PT] -- all cars\n";
         early.Print();
+
+        std::cout << "\nLATE Cars [CarID, VT, PT] -- all cars\n";
         late.Print();
+
+        std::cout << "\nREDY Cars [CarID, VT, PT] -- all cars\n";
         ready.Print();
+
+        std::cout << "\nFree Diagnosis Bays IDs\n";
         freeDiagnosisBays.Print();
+
+        std::cout << "\nDIAG Cars [CarID, Diag Bay ID] -- all cars\n";
         diagnosis.Print();
+
+        std::cout << "\nCars Waiting for Service [CarID, Next Service Time]\n";
+        std::cout << "Mechanical (MB) waiting cars\n";
         waitingMechanical.Print();
+        std::cout << "Electrical (EB) waiting cars\n";
         waitingElectrical.Print();
+        std::cout << "Wash (WB) waiting cars\n";
         waitingWash.Print();
+
+        std::cout << "\nFree Bays IDs\n";
+        std::cout << "Mechanical (MB) free bays\n";
         freeMechanicalBays.Print();
+        std::cout << "Electrical (EB) free bays\n";
         freeElectricalBays.Print();
+        std::cout << "Wash (WB) free bays (including remaining capacity)\n";
         freeWashBays.Print();
+
+        std::cout << "\nIn-Service Cars [CarID, Bay ID]\n";
         inService.Print();
+
+        std::cout << "\nCNCL Cars [CarID, CancelTime] (descending cancel time)\n";
         cancelled.Print();
+
+        std::cout << "\nFNSH Cars [CarID, FinishTime] (descending finish time)\n";
         finished.Print();
+
+        std::cout << "\n============================================================\n";
+        std::cout << "Press any key then Enter to move to next step.\n";
     }
 
     void PrintSimulationEnd(Center& center, int timestep, int generatedCars) const
@@ -73,9 +84,6 @@ public:
         std::cout << "Terminal cars: "
                   << center.getFinished().Count() + center.getCancelled().Count()
                   << " / " << generatedCars << std::endl;
-
-        std::cout << "\n--- Final list contents ---\n";
-        center.PrintAll();
     }
 };
 
