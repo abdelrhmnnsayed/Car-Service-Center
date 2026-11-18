@@ -20,9 +20,8 @@ public:
         {
             if (items[i] != nullptr)
             {
-                items[i]->print();
-                std::cout << "  Finish timestep: "
-                          << items[i]->getEndTime() << std::endl;
+                std::cout << "[" << items[i]->getCID() << ", "
+                          << items[i]->getEndTime() << "]" << std::endl;
             }
         }
 
