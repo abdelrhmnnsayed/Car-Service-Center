@@ -13,7 +13,8 @@ public:
     void Print() const {
         Node<DiagBay*>* p = frontPtr;
         cout << "Free diagnosis bays:" << endl;
-        while (p) { if (p->getItem()) cout << "Bay ID: " << p->getItem()->getID() << endl; p = p->getNext(); }
+        while (p) { if (p->getItem()) cout << "D" << p->getItem()->getID() << " "; p = p->getNext(); }
+        cout << endl;
         cout << "Count: " << Count() << endl;
     }
 };
