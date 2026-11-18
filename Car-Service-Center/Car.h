@@ -177,33 +177,7 @@ public:
 
     void print() const
     {
-        cout << "Car ID: " << CID
-            << " | PT: " << PT
-            << " | VT: " << VT
-            << " | DD: " << DD
-            << " | Status: ";
-
-        switch (status)
-        {
-        case IDLE: cout << "IDLE"; break;
-        case ERLY: cout << "ERLY"; break;
-        case LATE: cout << "LATE"; break;
-        case REDY: cout << "REDY"; break;
-        case DIAG: cout << "DIAG"; break;
-        case WAIT: cout << "WAIT"; break;
-        case SERV: cout << "SERV"; break;
-        case CNCL: cout << "CNCL"; break;
-        case FNSH: cout << "FNSH"; break;
-        }
-
-        cout << " | Sequence: ";
-
-        if (sequenceType == SS)
-            cout << "SS";
-        else
-            cout << "FS";
-
-        cout << endl;
+        cout << "[" << CID << ", " << VT << ", " << PT << "]" << endl;
     }
 };
 
