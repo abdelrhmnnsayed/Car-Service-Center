@@ -13,7 +13,8 @@ public:
     void Print() const {
         Node<MechBay*>* p = frontPtr;
         cout << "Free mechanical bays:" << endl;
-        while (p) { if (p->getItem()) cout << "Bay ID: " << p->getItem()->getID() << endl; p = p->getNext(); }
+        while (p) { if (p->getItem()) cout << "M" << p->getItem()->getID() << " "; p = p->getNext(); }
+        cout << endl;
         cout << "Count: " << Count() << endl;
     }
 };
