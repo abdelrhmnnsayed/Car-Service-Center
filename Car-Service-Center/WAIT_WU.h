@@ -32,14 +32,12 @@ public:
 
             if (currentCar != nullptr)
             {
-                currentCar->print();
                 Service* nextService = nullptr;
-
+                int nextServiceTime = 0;
                 if (currentCar->getNextService(nextService) && nextService != nullptr)
-                {
-                    std::cout << "  Next service duration: "
-                              << nextService->getDuration() << std::endl;
-                }
+                    nextServiceTime = nextService->getDuration();
+                std::cout << "[" << currentCar->getCID() << ", "
+                          << nextServiceTime << "]" << std::endl;
             }
 
             current = current->getNext();
