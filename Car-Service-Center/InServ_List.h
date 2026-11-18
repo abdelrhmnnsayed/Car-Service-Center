@@ -37,19 +37,16 @@ public:
 
             if (currentCar != nullptr)
             {
-                currentCar->print();
-
+                std::cout << "[" << currentCar->getCID() << ", ";
                 if (currentCar->getMechBay() != nullptr)
-                    std::cout << "  Mechanical bay ID: "
-                              << currentCar->getMechBay()->getID() << std::endl;
+                    std::cout << "M" << currentCar->getMechBay()->getID();
                 else if (currentCar->getElecBay() != nullptr)
-                    std::cout << "  Electrical bay ID: "
-                              << currentCar->getElecBay()->getID() << std::endl;
+                    std::cout << "E" << currentCar->getElecBay()->getID();
                 else if (currentCar->getWashBay() != nullptr)
-                    std::cout << "  Wash bay ID: "
-                              << currentCar->getWashBay()->getID() << std::endl;
-
-                std::cout << "  Expected completion timestep: " << -priority << std::endl;
+                    std::cout << "W" << currentCar->getWashBay()->getID();
+                else
+                    std::cout << "-";
+                std::cout << "]" << std::endl;
             }
 
             current = current->getNext();
