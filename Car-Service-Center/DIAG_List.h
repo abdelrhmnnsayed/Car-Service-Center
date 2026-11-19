@@ -1,52 +1,34 @@
 #ifndef DIAG_LIST_H
 #define DIAG_LIST_H
 
+#include <iostream>
 #include "priQueue.h"
 #include "Car.h"
-#include "DaigBay.h"
+#include "DiagBay.h"
 
+// Cars being diagnosed. Priority = -(completion timestep), so the car that
+// finishes first is at the front.
 class DIAG_List : public priQueue<car*>
 {
 public:
-    int Count() const
-    {
-        int count = 0;
-        priNode<car*>* current = head;
+    int Count() const { return priQueue<car*>::Count(); }
 
-        while (current != nullptr)
-        {
-            count++;
-            current = current->getNext();
-        }
-
-        return count;
-    }
-
+    // "7 Cars in Diag: [C1, D9] [C3, D5]"
     void Print() const
     {
-        priNode<car*>* current = head;
         int priority = 0;
-
-        std::cout << "Cars in diagnosis:" << std::endl;
-
-        while (current != nullptr)
+        std::cout << Count() << " Cars in Diag: ";
+        for (priNode<car*>* p = head; p != nullptr; p = p->getNext())
         {
-            car* currentCar = current->getItem(priority);
-
-            if (currentCar != nullptr)
-            {
-                std::cout << "[" << currentCar->getCID() << ", ";
-                if (currentCar->getDiagBay() != nullptr)
-                    std::cout << "D" << currentCar->getDiagBay()->getID();
-                else
-                    std::cout << "-";
-                std::cout << "]" << std::endl;
-            }
-
-            current = current->getNext();
+            car* c = p->getItem(priority);
+            std::cout << "[C" << c->getCID() << ", ";
+            if (c->getDiagBay() != nullptr)
+                std::cout << "D" << c->getDiagBay()->getID();
+            else
+                std::cout << "-";
+            std::cout << "] ";
         }
-
-        std::cout << "Total cars in diagnosis: " << Count() << std::endl;
+        std::cout << std::endl;
     }
 };
 

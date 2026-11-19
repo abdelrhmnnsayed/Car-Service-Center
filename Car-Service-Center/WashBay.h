@@ -6,107 +6,81 @@
 
 class car;
 
-// A wash bay can hold multiple cars up to its configured capacity.
+// A wash bay holds several cars at once (up to its capacity).
 class WashBay : public LinkedQueue<car*>
 {
 private:
     int ID;
     int capacity;
+    int carCount;
+    int busyTime;    // timesteps with at least one car inside
+    int busySince;
 
 public:
     WashBay(int id, int cap = 5)
     {
         ID = id;
-
-        if (cap > 0)
-            capacity = cap;
-        else
-            capacity = 1;
+        capacity = (cap > 0) ? cap : 1;
+        carCount = 0;
+        busyTime = 0;
+        busySince = 0;
     }
 
-    int getID() const
+    int getID() const { return ID; }
+    int getCapacity() const { return capacity; }
+    int getCarCount() const { return carCount; }
+    int getRemainingCapacity() const { return capacity - carCount; }
+    int getBusyTime() const { return busyTime; }
+    bool isFull() const { return carCount >= capacity; }
+    bool isAvailable() const { return !isFull(); }
+
+    bool assignCar(car* c, int timestep)
     {
-        return ID;
-    }
-
-    int getCapacity() const
-    {
-        return capacity;
-    }
-
-    int getCarCount() const
-    {
-        int count = 0;
-        Node<car*>* current = frontPtr;
-
-        while (current != nullptr)
-        {
-            count++;
-            current = current->getNext();
-        }
-
-        return count;
-    }
-
-    bool isFull() const
-    {
-        return getCarCount() >= capacity;
-    }
-
-    bool isAvailable() const
-    {
-        return !isFull();
-    }
-
-    car* getAssignedCar() const
-    {
-        car* currentCar = nullptr;
-        peek(currentCar);
-        return currentCar;
-    }
-
-    bool assignCar(car* currentCar)
-    {
-        if (currentCar == nullptr || isFull())
+        if (c == nullptr || isFull())
             return false;
 
-        return enqueue(currentCar);
+        if (carCount == 0)
+            busySince = timestep;
+
+        enqueue(c);
+        carCount++;
+        return true;
     }
 
-    bool releaseCar(car* carToRelease)
+    // Removes one specific car (it may not be the front one).
+    bool releaseCar(car* c, int timestep)
     {
-        if (carToRelease == nullptr || isEmpty())
+        if (c == nullptr || isEmpty())
             return false;
 
         LinkedQueue<car*> temporary;
-        car* currentCar = nullptr;
+        car* current = nullptr;
         bool removed = false;
 
-        while (dequeue(currentCar))
+        while (dequeue(current))
         {
-            if (!removed && currentCar == carToRelease)
+            if (!removed && current == c)
                 removed = true;
             else
-                temporary.enqueue(currentCar);
+                temporary.enqueue(current);
         }
 
-        while (temporary.dequeue(currentCar))
-            enqueue(currentCar);
+        while (temporary.dequeue(current))
+            enqueue(current);
+
+        if (removed)
+        {
+            carCount--;
+            if (carCount == 0)
+                busyTime += timestep - busySince;
+        }
 
         return removed;
     }
 
-    void releaseCar()
-    {
-        car* currentCar = nullptr;
-        dequeue(currentCar);
-    }
-
     void print() const
     {
-        std::cout << "Wash Bay ID: " << ID
-                  << " | Cars: " << getCarCount()
-                  << " / " << capacity << std::endl;
+        std::cout << "W" << ID << "(" << getRemainingCapacity() << " left)";
     }
 };
 

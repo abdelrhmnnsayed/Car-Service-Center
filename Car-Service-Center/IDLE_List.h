@@ -1,13 +1,15 @@
 #ifndef IDLE_LIST_H
 #define IDLE_LIST_H
 
+#include <iostream>
 #include "LinkedQueue.h"
 #include "Car.h"
 
+// Cars that have not arrived yet, kept sorted by arrival time (VT).
 class IDLE_List : public LinkedQueue<car*>
 {
 public:
-    // Used when inserting/rescheduling a car while preserving VT order.
+    // Inserts a car in its VT position (ties go after existing cars with the same VT).
     bool InsertCar(car* newCar)
     {
         if (newCar == nullptr)
@@ -30,12 +32,9 @@ public:
         }
 
         Node<car*>* current = frontPtr;
-
         while (current->getNext() != nullptr &&
                current->getNext()->getItem()->getVT() <= newCar->getVT())
-        {
             current = current->getNext();
-        }
 
         newNode->setNext(current->getNext());
         current->setNext(newNode);
@@ -49,38 +48,22 @@ public:
     int Count() const
     {
         int count = 0;
-        Node<car*>* current = frontPtr;
-
-        while (current != nullptr)
-        {
+        for (Node<car*>* p = frontPtr; p != nullptr; p = p->getNext())
             count++;
-            current = current->getNext();
-        }
-
         return count;
     }
 
+    // Prints only the first 15 cars: "512 cars: [C43, 90, 82] ..."
     void Print() const
     {
-        Node<car*>* current = frontPtr;
+        std::cout << Count() << " cars: ";
         int printed = 0;
-
-        std::cout << "IDLE cars in VT order (first 15):" << std::endl;
-
-        while (current != nullptr && printed < 15)
+        for (Node<car*>* p = frontPtr; p != nullptr && printed < 15; p = p->getNext())
         {
-            car* currentCar = current->getItem();
-
-            if (currentCar != nullptr)
-            {
-                currentCar->print();
-                printed++;
-            }
-
-            current = current->getNext();
+            std::cout << p->getItem() << " ";
+            printed++;
         }
-
-        std::cout << "Total IDLE cars: " << Count() << std::endl;
+        std::cout << std::endl;
     }
 };
 

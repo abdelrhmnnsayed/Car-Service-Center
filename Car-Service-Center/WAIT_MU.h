@@ -1,64 +1,13 @@
 #ifndef WAIT_MU_H
 #define WAIT_MU_H
 
-#include "LinkedQueue.h"
-#include "Car.h"
+#include "WAIT_List.h"
 
-class WAIT_MU : public LinkedQueue<car*>
+// Cars waiting for a MB bay.
+class WAIT_MU : public WAIT_List
 {
 public:
-    int GetTotalServiceTime() const
-    {
-        int total = 0;
-        Node<car*>* current = frontPtr;
-        while (current != nullptr)
-        {
-            car* currentCar = current->getItem();
-            if (currentCar != nullptr)
-                total += currentCar->getTotalServiceDuration();
-            current = current->getNext();
-        }
-        return total;
-    }
-
-    void Print() const
-    {
-        Node<car*>* current = frontPtr;
-        std::cout << "Mechanical waiting cars:" << std::endl;
-
-        while (current != nullptr)
-        {
-            car* currentCar = current->getItem();
-
-            if (currentCar != nullptr)
-            {
-                Service* nextService = nullptr;
-                int nextServiceTime = 0;
-                if (currentCar->getNextService(nextService) && nextService != nullptr)
-                    nextServiceTime = nextService->getDuration();
-                std::cout << "[" << currentCar->getCID() << ", "
-                          << nextServiceTime << "]" << std::endl;
-            }
-
-            current = current->getNext();
-        }
-
-        std::cout << "Total cars waiting: " << Count() << std::endl;
-        std::cout << "Total remaining service duration: "
-                  << GetTotalServiceTime() << std::endl;
-    }
-
-    int Count() const
-    {
-        int count = 0;
-        Node<car*>* current = frontPtr;
-        while (current != nullptr)
-        {
-            count++;
-            current = current->getNext();
-        }
-        return count;
-    }
+    WAIT_MU() : WAIT_List("MB") {}
 };
 
 #endif

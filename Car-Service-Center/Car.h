@@ -1,12 +1,9 @@
-
 #ifndef CAR_H
 #define CAR_H
 
 #include <iostream>
 #include "Service.h"
 #include "LinkedQueue.h"
-
-using namespace std;
 
 class DiagBay;
 class MechBay;
@@ -16,41 +13,38 @@ class WashBay;
 class car
 {
 public:
-    enum CarStatus
-    {
-        IDLE,
-        ERLY,
-        LATE,
-        REDY,
-        DIAG,
-        WAIT,
-        SERV,
-        CNCL,
-        FNSH
-    };
-
-    enum SequenceType
-    {
-        SS,
-        FS
-    };
+    enum CarStatus { IDLE, ERLY, LATE, REDY, DIAG, WAIT, SERV, CNCL, FNSH };
+    enum SequenceType { SS, FS };
 
 private:
+    // Input data
     int CID;
-    int PT;
-    int VT;
-    int DD;
-    int endTime;
+    int PT;                 // appointment time
+    int VT;                 // arrival time
+    int DD;                 // diagnosis duration
 
+    // State
     CarStatus status;
     SequenceType sequenceType;
+    bool rescheduled;       // true if the car rescheduled its appointment (for statistics)
 
+    // Statistics
+    int endTime;            // finish time (FNSH) or cancel time (CNCL)
+    int totalWaitTime;      // TW: time spent waiting, not inside a service bay
+    int totalServiceTime;   // TS: time spent inside service bays
+    int waitStart;          // timestep the current wait began
+
+    // Required services (a list of pointers; services are never copied)
     LinkedQueue<Service*> services;
 
+    // Bay currently used by the car (only one of them is non-null at a time)
     DiagBay* diagBay;
     MechBay* mechBay;
     ElecBay* elecBay;
     WashBay* washBay;
+
+    car(const car&) = delete;     // cars are shared by pointer, never copied
+    car& operator=(const car&) = delete;
 
 public:
     car(int id = 0, int pt = 0, int vt = 0, int dd = 0)
@@ -59,10 +53,15 @@ public:
         PT = pt;
         VT = vt;
         DD = dd;
-        endTime = 0;
 
         status = IDLE;
         sequenceType = SS;
+        rescheduled = false;
+
+        endTime = 0;
+        totalWaitTime = 0;
+        totalServiceTime = 0;
+        waitStart = 0;
 
         diagBay = nullptr;
         mechBay = nullptr;
@@ -73,42 +72,68 @@ public:
     ~car()
     {
         Service* current;
-
         while (services.dequeue(current))
-        {
             delete current;
-        }
     }
 
+    // Input data
     int getCID() const { return CID; }
     int getPT() const { return PT; }
     int getVT() const { return VT; }
     int getDD() const { return DD; }
+
+    // Early appointment rescheduling: new appointment and arrival time.
+    void reschedule(int newPT, int newVT)
+    {
+        PT = newPT;
+        VT = newVT;
+        rescheduled = true;
+    }
+    bool isRescheduled() const { return rescheduled; }
+
+    // State
+    CarStatus getStatus() const { return status; }
+    void setStatus(CarStatus s) { status = s; }
+    SequenceType getSequenceType() const { return sequenceType; }
+    void setSequenceType(SequenceType s) { sequenceType = s; }
+
+    // Finish / cancel time
     int getEndTime() const { return endTime; }
     void setEndTime(int time) { endTime = time; }
 
-    CarStatus getStatus() const { return status; }
-    SequenceType getSequenceType() const { return sequenceType; }
+    // Statistics
+    int getTW() const { return totalWaitTime; }
+    int getTS() const { return totalServiceTime; }
+    void beginWait(int timestep) { waitStart = timestep; }
+    void endWait(int timestep) { totalWaitTime += timestep - waitStart; }
+    void addServiceTime(int duration) { totalServiceTime += duration; }
 
-    void setStatus(CarStatus s) { status = s; }
-    void setSequenceType(SequenceType s) { sequenceType = s; }
-
+    // Bays
     DiagBay* getDiagBay() const { return diagBay; }
     void setDiagBay(DiagBay* bay) { diagBay = bay; }
-
     MechBay* getMechBay() const { return mechBay; }
     void setMechBay(MechBay* bay) { mechBay = bay; }
-
     ElecBay* getElecBay() const { return elecBay; }
     void setElecBay(ElecBay* bay) { elecBay = bay; }
-
     WashBay* getWashBay() const { return washBay; }
     void setWashBay(WashBay* bay) { washBay = bay; }
 
+    // Services
     void addService(Service::ServiceType type, int duration)
     {
-        Service* newService = new Service(type, duration);
-        services.enqueue(newService);
+        services.enqueue(new Service(type, duration));
+    }
+
+    bool getNextService(Service*& service) { return services.peek(service); }
+    bool removeNextService(Service*& service) { return services.dequeue(service); }
+
+    // Duration of the service the car is currently waiting for (0 if none left).
+    int getNextServiceDuration()
+    {
+        Service* next = nullptr;
+        if (services.peek(next) && next != nullptr)
+            return next->getDuration();
+        return 0;
     }
 
     int getTotalServiceDuration()
@@ -122,21 +147,10 @@ public:
             total += current->getDuration();
             tempQueue.enqueue(current);
         }
-
         while (tempQueue.dequeue(current))
             services.enqueue(current);
 
         return total;
-    }
-
-    bool getNextService(Service*& service)
-    {
-        return services.peek(service);
-    }
-
-    bool removeNextService(Service*& service)
-    {
-        return services.dequeue(service);
     }
 
     void printServices()
@@ -146,66 +160,30 @@ public:
 
         while (services.dequeue(current))
         {
-            cout << "Type: ";
-
-            switch (current->getType())
-            {
-            case Service::MECHANICAL:
-                cout << "Mechanical";
-                break;
-
-            case Service::ELECTRICAL:
-                cout << "Electrical";
-                break;
-
-            case Service::WASH:
-                cout << "Wash";
-                break;
-            }
-
-            cout << " | Duration: "
-                << current->getDuration() << endl;
-
+            current->print();
             tempQueue.enqueue(current);
         }
-
         while (tempQueue.dequeue(current))
-        {
             services.enqueue(current);
-        }
     }
 
-    void print() const
-    {
-        cout << "[" << CID << ", " << VT << ", " << PT << "]" << endl;
-    }
+    void print() const;   // prints [C<CID>, VT, PT] (defined below via operator<<)
 };
 
-inline ostream& operator<<(ostream& out, const car* currentCar)
+// Prints a car as [C<CID>, VT, PT], the format used on the output screen.
+inline std::ostream& operator<<(std::ostream& out, const car* currentCar)
 {
     if (currentCar == nullptr)
-        return out << "(null car)";
+        return out << "[null car]";
 
-    out << "Car ID: " << currentCar->getCID()
-        << " | PT: " << currentCar->getPT()
-        << " | VT: " << currentCar->getVT()
-        << " | DD: " << currentCar->getDD()
-        << " | Status: ";
+    return out << "[C" << currentCar->getCID() << ", "
+               << currentCar->getVT() << ", "
+               << currentCar->getPT() << "]";
+}
 
-    switch (currentCar->getStatus())
-    {
-    case car::IDLE: out << "IDLE"; break;
-    case car::ERLY: out << "ERLY"; break;
-    case car::LATE: out << "LATE"; break;
-    case car::REDY: out << "REDY"; break;
-    case car::DIAG: out << "DIAG"; break;
-    case car::WAIT: out << "WAIT"; break;
-    case car::SERV: out << "SERV"; break;
-    case car::CNCL: out << "CNCL"; break;
-    case car::FNSH: out << "FNSH"; break;
-    }
-
-    return out;
+inline void car::print() const
+{
+    std::cout << this;
 }
 
 #endif

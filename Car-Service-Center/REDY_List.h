@@ -1,20 +1,29 @@
 #ifndef REDY_LIST_H
 #define REDY_LIST_H
+
+#include <iostream>
 #include "LinkedQueue.h"
 #include "Car.h"
+
+// Cars ready for diagnosis (FIFO).
 class REDY_List : public LinkedQueue<car*>
 {
 public:
-    int Count() const {
-        int n = 0; Node<car*>* p = frontPtr;
-        while (p) { ++n; p = p->getNext(); }
-        return n;
+    int Count() const
+    {
+        int count = 0;
+        for (Node<car*>* p = frontPtr; p != nullptr; p = p->getNext())
+            count++;
+        return count;
     }
-    void Print() const {
-        Node<car*>* p = frontPtr;
-        cout << "REDY cars:" << endl;
-        while (p) { if (p->getItem()) p->getItem()->print(); p = p->getNext(); }
-        cout << "Count: " << Count() << endl;
+
+    void Print() const
+    {
+        std::cout << Count() << " REDY: ";
+        for (Node<car*>* p = frontPtr; p != nullptr; p = p->getNext())
+            std::cout << p->getItem() << " ";
+        std::cout << std::endl;
     }
 };
+
 #endif

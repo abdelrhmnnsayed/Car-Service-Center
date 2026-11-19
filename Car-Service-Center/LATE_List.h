@@ -1,15 +1,17 @@
 #ifndef LATE_LIST_H
 #define LATE_LIST_H
 
+#include <iostream>
+#include <cstdlib>
 #include "LinkedQueue.h"
 #include "Car.h"
-#include <cstdlib>
 
+// Late cars, in the order they arrived.
 class LATE_List : public LinkedQueue<car*>
 {
 public:
-    // Removes a random car other than the front (top) car.
-    // A single-car list has no eligible car to cancel.
+    // Removes a random car other than the front (top) one.
+    // Returns false if the list has no such car.
     bool RemoveRandomNonTopCar(car*& removedCar)
     {
         removedCar = nullptr;
@@ -17,18 +19,11 @@ public:
         if (frontPtr == nullptr || frontPtr->getNext() == nullptr)
             return false;
 
-        int eligibleCount = 0;
-        Node<car*>* current = frontPtr->getNext();
-
-        while (current != nullptr)
-        {
-            eligibleCount++;
-            current = current->getNext();
-        }
-
+        int eligibleCount = Count() - 1;
         int randomIndex = rand() % eligibleCount;
+
         Node<car*>* previous = frontPtr;
-        current = frontPtr->getNext();
+        Node<car*>* current = frontPtr->getNext();
 
         for (int i = 0; i < randomIndex; i++)
         {
@@ -46,77 +41,20 @@ public:
         return true;
     }
 
-    // Retained for any other phase/test that needs an unrestricted random removal.
-    bool CancelRandomCar(car*& cancelledCar)
-    {
-        cancelledCar = nullptr;
-
-        if (isEmpty())
-            return false;
-
-        int count = 0;
-        Node<car*>* current = frontPtr;
-
-        while (current != nullptr)
-        {
-            count++;
-            current = current->getNext();
-        }
-
-        int randomIndex = rand() % count;
-        Node<car*>* previous = nullptr;
-        current = frontPtr;
-
-        for (int i = 0; i < randomIndex; i++)
-        {
-            previous = current;
-            current = current->getNext();
-        }
-
-        cancelledCar = current->getItem();
-
-        if (previous == nullptr)
-            frontPtr = current->getNext();
-        else
-            previous->setNext(current->getNext());
-
-        if (current == backPtr)
-            backPtr = previous;
-
-        delete current;
-        return true;
-    }
-
     int Count() const
     {
         int count = 0;
-        Node<car*>* current = frontPtr;
-
-        while (current != nullptr)
-        {
+        for (Node<car*>* p = frontPtr; p != nullptr; p = p->getNext())
             count++;
-            current = current->getNext();
-        }
-
         return count;
     }
 
     void Print() const
     {
-        Node<car*>* current = frontPtr;
-        cout << "LATE cars:" << endl;
-
-        while (current != nullptr)
-        {
-            car* currentCar = current->getItem();
-
-            if (currentCar != nullptr)
-                currentCar->print();
-
-            current = current->getNext();
-        }
-
-        cout << "Total LATE cars: " << Count() << endl;
+        std::cout << Count() << " LATE: ";
+        for (Node<car*>* p = frontPtr; p != nullptr; p = p->getNext())
+            std::cout << p->getItem() << " ";
+        std::cout << std::endl;
     }
 };
 

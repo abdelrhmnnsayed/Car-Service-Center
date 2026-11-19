@@ -1,58 +1,39 @@
 #ifndef INSERV_LIST_H
 #define INSERV_LIST_H
 
+#include <iostream>
 #include "priQueue.h"
 #include "Car.h"
 #include "MechBay.h"
 #include "ElecBay.h"
 #include "WashBay.h"
 
+// Cars inside a service bay. Priority = -(completion timestep).
 class InServ_List : public priQueue<car*>
 {
 public:
-    int Count() const
-    {
-        int count = 0;
-        priNode<car*>* current = head;
+    int Count() const { return priQueue<car*>::Count(); }
 
-        while (current != nullptr)
-        {
-            count++;
-            current = current->getNext();
-        }
-
-        return count;
-    }
-
+    // "25 Cars in Serv: [C18, MB9] [C73, EB5]"
     void Print() const
     {
-        priNode<car*>* current = head;
         int priority = 0;
-
-        std::cout << "Cars in service:" << std::endl;
-
-        while (current != nullptr)
+        std::cout << Count() << " Cars in Serv: ";
+        for (priNode<car*>* p = head; p != nullptr; p = p->getNext())
         {
-            car* currentCar = current->getItem(priority);
-
-            if (currentCar != nullptr)
-            {
-                std::cout << "[" << currentCar->getCID() << ", ";
-                if (currentCar->getMechBay() != nullptr)
-                    std::cout << "M" << currentCar->getMechBay()->getID();
-                else if (currentCar->getElecBay() != nullptr)
-                    std::cout << "E" << currentCar->getElecBay()->getID();
-                else if (currentCar->getWashBay() != nullptr)
-                    std::cout << "W" << currentCar->getWashBay()->getID();
-                else
-                    std::cout << "-";
-                std::cout << "]" << std::endl;
-            }
-
-            current = current->getNext();
+            car* c = p->getItem(priority);
+            std::cout << "[C" << c->getCID() << ", ";
+            if (c->getMechBay() != nullptr)
+                std::cout << "MB" << c->getMechBay()->getID();
+            else if (c->getElecBay() != nullptr)
+                std::cout << "EB" << c->getElecBay()->getID();
+            else if (c->getWashBay() != nullptr)
+                std::cout << "WB" << c->getWashBay()->getID();
+            else
+                std::cout << "-";
+            std::cout << "] ";
         }
-
-        std::cout << "Total cars in service: " << Count() << std::endl;
+        std::cout << std::endl;
     }
 };
 

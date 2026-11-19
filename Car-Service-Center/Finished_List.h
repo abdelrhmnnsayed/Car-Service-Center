@@ -1,31 +1,23 @@
 #ifndef FINISHED_LIST_H
 #define FINISHED_LIST_H
 
+#include <iostream>
 #include "ArrayStack.h"
 #include "Car.h"
 
+// Finished cars. Being a stack, the latest finish is on top.
 class Finished_List : public ArrayStack<car*>
 {
 public:
-    int Count() const
-    {
-        return top + 1;
-    }
+    int Count() const { return top + 1; }
 
+    // "75 DONE: [C91, 168] ..."  ([CarID, FinishTime], latest first)
     void Print() const
     {
-        std::cout << "Finished cars (latest timestep first):" << std::endl;
-
+        std::cout << Count() << " DONE: ";
         for (int i = top; i >= 0; --i)
-        {
-            if (items[i] != nullptr)
-            {
-                std::cout << "[" << items[i]->getCID() << ", "
-                          << items[i]->getEndTime() << "]" << std::endl;
-            }
-        }
-
-        std::cout << "Total finished cars: " << Count() << std::endl;
+            std::cout << "[C" << items[i]->getCID() << ", " << items[i]->getEndTime() << "] ";
+        std::cout << std::endl;
     }
 };
 

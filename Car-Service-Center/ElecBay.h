@@ -1,53 +1,17 @@
 #ifndef ELEC_BAY_H
 #define ELEC_BAY_H
 
-#include <iostream>
+#include "Bay.h"
 
-class car;
-
-class ElecBay
+// Electrical bay: serves one car at a time.
+class ElecBay : public Bay
 {
-private:
-    int ID;
-    car* assignedCar;
-
 public:
-    ElecBay(int id)
-    {
-        ID = id;
-        assignedCar = nullptr;
-    }
-
-    int getID() const
-    {
-        return ID;
-    }
-
-    car* getAssignedCar() const
-    {
-        return assignedCar;
-    }
-
-    void assignCar(car* c)
-    {
-        assignedCar = c;
-    }
-
-    void releaseCar()
-    {
-        assignedCar = nullptr;
-    }
+    ElecBay(int id) : Bay(id) {}
 
     void print() const
     {
-        std::cout << "Electrical Bay ID: " << ID << " | Assigned: ";
-
-        if (assignedCar != nullptr)
-            std::cout << "Yes";
-        else
-            std::cout << "No";
-
-        std::cout << std::endl;
+        std::cout << "E" << ID;
     }
 };
 

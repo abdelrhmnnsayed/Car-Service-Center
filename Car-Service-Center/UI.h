@@ -2,84 +2,136 @@
 #define UI_H
 
 #include <iostream>
-#include "Center.h"
+#include "IDLE_List.h"
+#include "ERLY_List.h"
+#include "LATE_List.h"
+#include "REDY_List.h"
+#include "Free_DU_List.h"
+#include "DIAG_List.h"
+#include "WAIT_MU.h"
+#include "WAIT_EU.h"
+#include "WAIT_WU.h"
+#include "Free_MU_List.h"
+#include "Free_EU_List.h"
+#include "Free_WU_List.h"
+#include "InServ_List.h"
+#include "Cancelled_List.h"
+#include "Finished_List.h"
 
+// All console input/output. It only calls the Print() of each list;
+// it never reads or writes files.
 class UI
 {
 public:
+    // Asks for the program mode. Returns true for interactive, false for silent.
+    bool ReadModeIsInteractive() const
+    {
+        int mode = 0;
+
+        while (mode != 1 && mode != 2)
+        {
+            std::cout << "Select program mode:\n"
+                      << "  1) Interactive\n"
+                      << "  2) Silent\n"
+                      << "Mode: ";
+
+            if (!(std::cin >> mode))
+            {
+                std::cin.clear();
+                mode = 0;
+            }
+            std::cin.ignore(1000, '\n');
+        }
+
+        return mode == 1;
+    }
+
+    void PrintSilentStart() const
+    {
+        std::cout << "Simulation Starts in Silent mode ..." << std::endl;
+    }
+
+    // Waits for the user. Returns false if the user asked to run to the end ('q').
+    bool WaitForNextStep() const
+    {
+        char command[16];
+
+        std::cout << "PRESS ANY KEY TO MOVE TO NEXT STEP ! (q + Enter: run to the end) ";
+        std::cin.getline(command, 16);
+
+        if (std::cin.fail())
+        {
+            std::cin.clear();
+            return true;
+        }
+
+        return !(command[0] == 'q' || command[0] == 'Q');
+    }
+
     void PrintTimestep(
-        IDLE_List& idle,
-        ERLY_List& early,
-        LATE_List& late,
-        REDY_List& ready,
-        Free_DU_List& freeDiagnosisBays,
-        DIAG_List& diagnosis,
-        WAIT_MU& waitingMechanical,
-        WAIT_EU& waitingElectrical,
-        WAIT_WU& waitingWash,
-        Free_MU_List& freeMechanicalBays,
-        Free_EU_List& freeElectricalBays,
-        Free_WU_List& freeWashBays,
-        InServ_List& inService,
-        Cancelled_List& cancelled,
-        Finished_List& finished,
+        const IDLE_List& idle,
+        const ERLY_List& early,
+        const LATE_List& late,
+        const REDY_List& ready,
+        const Free_DU_List& freeDiagnosisBays,
+        const DIAG_List& diagnosis,
+        const WAIT_MU& waitingMechanical,
+        const WAIT_EU& waitingElectrical,
+        const WAIT_WU& waitingWash,
+        const Free_MU_List& freeMechanicalBays,
+        const Free_EU_List& freeElectricalBays,
+        const Free_WU_List& freeWashBays,
+        const InServ_List& inService,
+        const Cancelled_List& cancelled,
+        const Finished_List& finished,
         int timestep) const
     {
-        std::cout << "Current Timestep: " << timestep << "\n";
-        std::cout << "============================================================\n";
-        std::cout << "IDLE Cars [CarID, VT, PT] -- first 15 of "
-                  << idle.Count() << " cars\n";
+        std::cout << "\nCurrent Timestep: " << timestep << "\n";
+
+        std::cout << "=============== IDLE Cars [CarID, VT, PT] ===============\n";
         idle.Print();
 
-        std::cout << "\nERLY & LATE & REDY Cars [CarID, VT, PT]\n";
+        std::cout << "\n=============== ERLY & LATE & REDY Cars [CarID, VT, PT] ===============\n";
         early.Print();
-
         late.Print();
         ready.Print();
 
-        std::cout << "\nFree Diagnosis Bays IDs\n";
+        std::cout << "\n------------ Free Diagnosis Bays IDs ------------\n";
         freeDiagnosisBays.Print();
 
-        std::cout << "\nDIAG Cars [CarID, Diag Bay ID] -- all cars\n";
+        std::cout << "\n=============== DIAG Cars [CarID, Diag Bay ID] ===============\n";
         diagnosis.Print();
 
-        std::cout << "\nCars waiting for Service [CarID, next Serv Time]\n";
-        std::cout << "Mechanical (MB) waiting cars\n";
+        std::cout << "\n=============== Cars waiting for Service [CarID, next Serv Time] ===============\n";
         waitingMechanical.Print();
-        std::cout << "Electrical (EB) waiting cars\n";
         waitingElectrical.Print();
-        std::cout << "Wash (WB) waiting cars\n";
         waitingWash.Print();
 
-        std::cout << "\nFree Bays IDs\n";
-        std::cout << "Mechanical (MB) free bays\n";
+        std::cout << "\n------------ Free Bays IDs ------------\n";
         freeMechanicalBays.Print();
-        std::cout << "Electrical (EB) free bays\n";
         freeElectricalBays.Print();
-        std::cout << "Wash (WB) free bays (including remaining capacity)\n";
         freeWashBays.Print();
 
-        std::cout << "\nIn-Service Cars [CarID, Bay ID]\n";
+        std::cout << "\n=============== In-Service Cars [CarID, Bay ID] ===============\n";
         inService.Print();
 
-        std::cout << "\nCNCL Cars [CarID, CancelTime] (descending cancel time)\n";
+        std::cout << "\n=============== CNCL Cars [CarID, CancelTime] ===============\n";
         cancelled.Print();
 
-        std::cout << "\nFNSH Cars [CarID, FinishTime] (descending finish time)\n";
+        std::cout << "\n=============== FNSH Cars [CarID, FinishTime] ===============\n";
         finished.Print();
 
-        std::cout << "\n============================================================\n";
-        std::cout << "Press ANY KEY To MOVE To NEXT STEP !";
+        std::cout << std::endl;
     }
 
-    void PrintSimulationEnd(Center& center, int timestep, int generatedCars) const
+    void PrintSimulationEnd(int finishedCount, int cancelledCount,
+                            int generatedCars, int timestep) const
     {
         std::cout << "\n========== SIMULATION ENDED ==========\n";
         std::cout << "Final timestep: " << timestep << std::endl;
-        std::cout << "Finished: " << center.getFinished().Count() << std::endl;
-        std::cout << "Cancelled: " << center.getCancelled().Count() << std::endl;
-        std::cout << "Terminal cars: "
-                  << center.getFinished().Count() + center.getCancelled().Count()
+        std::cout << "Finished: " << finishedCount << std::endl;
+        std::cout << "Cancelled: " << cancelledCount << std::endl;
+        std::cout << "Terminal cars: " << finishedCount + cancelledCount
                   << " / " << generatedCars << std::endl;
     }
 };
