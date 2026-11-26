@@ -9,13 +9,21 @@ int main()
 
     UI ui;
 
-    // 5 diagnosis bays, 6 mechanical, 4 electrical, 3 wash bays (capacity 5 cars each).
-    Center center(5, 6, 4, 3, 5);
-
-    center.GenerateRandomCars(1000);
+    Center center;
+    char inputFilename[256];
+    char outputFilename[256];
 
     bool interactive = ui.ReadModeIsInteractive();
-    center.SimulateRandom(ui, interactive);
+    ui.ReadInputFilename(inputFilename, 256);
+    ui.ReadOutputFilename(outputFilename, 256);
+
+    if (!center.LoadInputFile(inputFilename))
+        return 1;
+
+    center.Simulate(ui, interactive);
+
+    if (!center.WriteOutputFile(outputFilename))
+        return 1;
 
     return 0;
 }

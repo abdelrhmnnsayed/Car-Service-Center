@@ -1,15 +1,19 @@
 #include <cstdlib>
 #include "Center.h"
 
-const int DIAGNOSIS_TIMESTEPS = 3;   // Phase 1: fixed diagnosis time
 const int SERVICE_TIMESTEPS = 4;     // any service takes 4 timesteps
 const int MAX_CARS = 1000;           // capacity of the ArrayStack used by CNCL / FNSH
+
+Center::Center() : Center(0, 0, 0, 0, 0)
+{
+}
 
 Center::Center(int diagBays, int mechBays, int elecBays, int washBays, int washCapacity)
 {
     totalCars = 0;
     terminalCars = 0;
     timestep = 0;
+    onTimeCarsSinceLateRelease = 0;
 
     for (int i = 1; i <= diagBays; i++)
     {
@@ -54,33 +58,6 @@ Center::~Center()
     WashBay* washBay = nullptr;
     while (ownedWashBays.dequeue(washBay))
         delete washBay;
-}
-
-void Center::GenerateRandomCars(int count)
-{
-    if (count > MAX_CARS)
-        count = MAX_CARS;
-
-    for (int i = 0; i < count; i++)
-    {
-        int vt = 1 + rand() % 1000;
-        int pt = 1 + rand() % 1000;
-        int dd = 1 + rand() % 10;
-
-        car* newCar = new car(totalCars + 1, pt, vt, dd);
-        newCar->setStatus(car::IDLE);
-
-        int numberOfServices = 1 + rand() % 3;
-        for (int j = 0; j < numberOfServices; j++)
-        {
-            Service::ServiceType type = static_cast<Service::ServiceType>(rand() % 3);
-            newCar->addService(type, 1 + rand() % 8);
-        }
-
-        ownedCars.enqueue(newCar);
-        idleCars.InsertCar(newCar);
-        totalCars++;
-    }
 }
 
 // ---------------------------------------------------------------- helpers
@@ -242,77 +219,36 @@ void Center::ReleaseServiceBay(car* currentCar)
 
 // ------------------------------------------------------ steps of a timestep
 
-// 2.1: Top 50 cars of IDLE are distributed randomly on LATE, ERLY and REDY.
-void Center::MoveIdleToLists()
+// Phase-2 cancellation: uses Pcancel and may select any late car.
+void Center::HandleLateCancellation()
 {
-    for (int i = 0; i < 50; i++)
-    {
-        car* currentCar = nullptr;
-
-        if (!idleCars.dequeue(currentCar))
-            break;
-
-        int destination = rand() % 3;
-
-        if (destination == 0)
-        {
-            currentCar->setStatus(car::LATE);
-            lateCars.enqueue(currentCar);
-        }
-        else if (destination == 1)
-        {
-            currentCar->setStatus(car::ERLY);
-            earlyCars.enqueue(currentCar, -currentCar->getPT());   // ordered by PT
-        }
-        else
-        {
-            currentCar->setStatus(car::REDY);
-            readyCars.enqueue(currentCar);
-        }
-    }
-}
-
-// 2.2: Top 6 cars of ERLY move to REDY.
-void Center::MoveEarlyToReady()
-{
-    for (int i = 0; i < 6; i++)
-    {
-        car* currentCar = nullptr;
-        int priority = 0;
-
-        if (!earlyCars.dequeue(currentCar, priority))
-            break;
-
-        currentCar->setStatus(car::REDY);
-        readyCars.enqueue(currentCar);
-    }
-}
-
-// 2.3: With probability 10%, a random car (not the top one) of LATE is cancelled.
-void Center::CancelRandomLateCar()
-{
-    if (rand() % 100 >= 10)
+    if (rand() % 100 >= Pcancel)
         return;
 
     car* cancelledCar = nullptr;
 
-    if (lateCars.RemoveRandomNonTopCar(cancelledCar))
+    if (lateCars.RemoveRandomCar(cancelledCar))
         CancelCar(cancelledCar);
 }
 
-// 2.4: Top 6 cars of LATE move to REDY.
+// Phase 2: after every three on-time arrivals, move up to two LATE cars to REDY.
 void Center::MoveLateToReady()
 {
-    for (int i = 0; i < 6; i++)
+    if (onTimeCarsSinceLateRelease < 3)
+        return;
+
+    int movedCars = 0;
+    car* currentCar = nullptr;
+
+    while (movedCars < 2 && lateCars.dequeue(currentCar))
     {
-        car* currentCar = nullptr;
-
-        if (!lateCars.dequeue(currentCar))
-            break;
-
         currentCar->setStatus(car::REDY);
         readyCars.enqueue(currentCar);
+        movedCars++;
     }
+
+    // Spend three on-time arrivals to release one batch of late cars.
+    onTimeCarsSinceLateRelease -= 3;
 }
 
 // 2.5 / 2.6: Every free diagnosis bay takes one car from REDY (diagnosis = 3 timesteps).
@@ -330,12 +266,12 @@ void Center::AssignReadyToDiagnosis()
         currentCar->setDiagBay(bay);
         currentCar->setStatus(car::DIAG);
 
-        // Negative priority: the earliest completion time is at the front.
-        diagnosisCars.enqueue(currentCar, -(timestep + DIAGNOSIS_TIMESTEPS));
+        // Negative priority puts the earliest completion time at the front.
+        diagnosisCars.enqueue(currentCar, -(timestep + currentCar->getDD()));
     }
 }
 
-// 2.7: Cars that spent 3 timesteps in DIAG go to a random WAIT list (80%) or CNCL (20%).
+// Cars that complete diagnosis go to a random WAIT list or CNCL.
 void Center::FinishDiagnosis()
 {
     while (!diagnosisCars.isEmpty())
@@ -355,7 +291,9 @@ void Center::FinishDiagnosis()
         currentCar->setDiagBay(nullptr);
         freeDiagnosisBays.enqueue(bay);
 
-        if (rand() % 100 < 20)
+        bool shouldCancel = rand() % 100 < Pcancel;
+
+        if (shouldCancel)
             CancelCar(currentCar);
         else
             MoveToRandomWaitList(currentCar);
@@ -403,7 +341,7 @@ void Center::PrintState(const UI& ui) const
                      inServiceCars, cancelledCars, finishedCars, timestep);
 }
 
-void Center::SimulateRandom(UI& ui, bool interactive)
+void Center::Simulate(UI& ui, bool interactive)
 {
     bool pause = interactive;
 
@@ -414,25 +352,25 @@ void Center::SimulateRandom(UI& ui, bool interactive)
     {
         timestep++;
 
-        MoveIdleToLists();            // 2.1
-        MoveEarlyToReady();           // 2.2
-        CancelRandomLateCar();        // 2.3
-        MoveLateToReady();            // 2.4
-        AssignReadyToDiagnosis();     // 2.5, 2.6
-        FinishDiagnosis();            // 2.7
-        AssignWaitingToBays();        // 2.8
-        FinishService();              // 2.9, 2.10
+        // Phase 2: classify cars whose actual arrival time has been reached.
+        bool onTimeCarArrived = ClassifyArrivedCars();
+        MoveEarlyCarsToReady(onTimeCarArrived);
+        HandleLateCancellation();
+        HandleEarlyRescheduling();
+        MoveLateToReady();
+        AssignReadyToDiagnosis();
+        FinishDiagnosis();
+        AssignWaitingToBays();
+        FinishService();
 
         if (pause)
         {
-            PrintState(ui);           // 2.11
+            PrintState(ui);
             if (!ui.WaitForNextStep())
                 pause = false;
         }
     }
 
-    // If the user ran to the end ('q'), the last timestep was not printed inside the loop.
-    // (When stepping manually to the very end it was already printed there.)
     if (interactive && !pause)
         PrintState(ui);
 

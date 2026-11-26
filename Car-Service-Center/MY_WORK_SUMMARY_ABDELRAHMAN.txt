@@ -1,0 +1,31 @@
+CAR SERVICE CENTER — MY WORK SUMMARY
+
+Scope
+- This summary covers the assigned main-loop/UI integration, input loading, early-car rescheduling, and output/statistics work only.
+- Diagnosis and service-assignment behavior was not intentionally changed as part of this testing pass.
+- FS/SS statistics formulas were intentionally not reviewed, as requested.
+
+Key files
+- main.cpp: asks for Interactive or Silent mode, then asks for input and output filenames; loads input, runs the simulation, and writes the output file.
+- UI.h: contains mode and filename prompts, interactive timestep display/pause, and silent-mode start/end messages.
+- Center.cpp: contains the simulation timestep loop and the call to HandleEarlyRescheduling() as part of each timestep.
+- Center_Arrival.cpp: classifies arriving cars and implements early-car rescheduling.
+- Center_IO.cpp: reads configuration/car records from the input file and writes terminal-car rows and statistics to the output file.
+
+What bool means in this project
+- bool is a C++ type that stores one of two values: true or false.
+- In main.cpp, `bool interactive = ui.ReadModeIsInteractive();` stores whether the user selected Interactive mode (true) or Silent mode (false).
+- `bool Center::LoadInputFile(...)` returns true when the input file was opened and parsed successfully, and false when it could not be loaded/validated. main.cpp exits if it returns false.
+- `bool Center::WriteOutputFile(...)` similarly reports whether the output file was successfully written.
+- `while (terminalCars < totalCars)` keeps the simulation running until every car has reached a terminal state.
+
+Tests performed
+- Built the x64 Debug project successfully with MSBuild.
+- Silent-mode test using input_test1.txt: 100 cars loaded; program ended with 100/100 terminal cars; output file created.
+- Silent-mode test using input_test6.txt: 350 cars loaded; program ended with 350/350 terminal cars; output file created.
+- Interactive-mode smoke test using the existing input.txt: program displayed timestep state and ended with 4/4 terminal cars; output file created.
+- These input_test1.txt and input_test6.txt files were generated for our own tests; they are not claimed to be official course sample files.
+- The simulation uses randomness, so exact finish/cancellation/rescheduling totals may differ between runs.
+
+Important scope note
+- The above tests confirm build/run behavior, file loading/output, and both UI modes. They do not establish that every project requirement is complete or validate the FS/SS formulas.
