@@ -56,11 +56,17 @@ private:
     int totalCars;
     int terminalCars;
     int timestep;
+    int onTimeCarsSinceLateRelease;
 
-    // Steps of one timestep of the random Phase-1 simulation (2.1 - 2.10)
-    void MoveIdleToLists();
-    void MoveEarlyToReady();
-    void CancelRandomLateCar();
+    int WB_Cap;
+    int Pcancel;
+    int Presc;
+    int M;
+
+    // Phase-2 arrival handling.
+    bool ClassifyArrivedCars();
+    void MoveEarlyCarsToReady(bool onTimeCarArrived);
+    void HandleLateCancellation();
     void MoveLateToReady();
     void AssignReadyToDiagnosis();
     void FinishDiagnosis();
@@ -77,15 +83,14 @@ private:
     void PrintState(const UI& ui) const;
 
 public:
+    Center();
     Center(int diagBays, int mechBays, int elecBays, int washBays, int washCapacity);
     ~Center();
 
-    // Randomly generates the cars (at most 1000: the capacity of the CNCL/FNSH stacks)
-    // and puts all of them in the IDLE list.
-    void GenerateRandomCars(int count);
-
-    // Simple random simulator for Phase 1. Runs until every car is FNSH or CNCL.
-    void SimulateRandom(UI& ui, bool interactive);
+    bool LoadInputFile(const char* filename);
+    void Simulate(UI& ui, bool interactive);
+    void HandleEarlyRescheduling();
+    bool WriteOutputFile(const char* filename);
 };
 
 #endif

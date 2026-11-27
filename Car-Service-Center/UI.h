@@ -46,6 +46,36 @@ public:
         return mode == 1;
     }
 
+    void ReadInputFilename(char filename[], int size) const
+    {
+        do
+        {
+            std::cout << "Input filename: ";
+            std::cin.getline(filename, size);
+            if (std::cin.fail())
+            {
+                std::cin.clear();
+                std::cin.ignore(1000, '\n');
+                filename[0] = '\0';
+            }
+        } while (filename[0] == '\0');
+    }
+
+    void ReadOutputFilename(char filename[], int size) const
+    {
+        do
+        {
+            std::cout << "Output filename: ";
+            std::cin.getline(filename, size);
+            if (std::cin.fail())
+            {
+                std::cin.clear();
+                std::cin.ignore(1000, '\n');
+                filename[0] = '\0';
+            }
+        } while (filename[0] == '\0');
+    }
+
     void PrintSilentStart() const
     {
         std::cout << "Simulation Starts in Silent mode ..." << std::endl;
