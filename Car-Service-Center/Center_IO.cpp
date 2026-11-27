@@ -1,6 +1,7 @@
 #include <fstream>
 #include <iostream>
 #include "Center.h"
+using namespace std;
 
 bool Center::LoadInputFile(const char* filename)
 {
@@ -10,7 +11,7 @@ bool Center::LoadInputFile(const char* filename)
         return false;
     }
 
-    std::ifstream inputFile(filename);
+    std::ifstream inputFile("Test cases/" + string(filename));
     if (!inputFile.is_open())
     {
         std::cerr << "Error: could not open input file.\n";
@@ -125,7 +126,7 @@ bool Center::WriteOutputFile(const char* filename)
         return false;
     }
 
-    std::ofstream outputFile(filename);
+    std::ofstream outputFile("Test cases/" + string(filename));
     if (!outputFile.is_open())
     {
         std::cerr << "Error: could not create output file.\n";
