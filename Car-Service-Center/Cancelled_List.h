@@ -11,6 +11,9 @@ class Cancelled_List : public ArrayStack<car*>
 public:
     int Count() const { return top + 1; }
 
+    // Read-only access by position (0 = oldest, Count() - 1 = latest). Used to write the output file.
+    car* GetCarAt(int index) const { return items[index]; }
+
     // "1 cancelled: [C99, 68] ..."  ([CarID, CancelTime], latest first)
     void Print() const
     {

@@ -20,6 +20,8 @@
 #include "MechBay.h"
 #include "ElecBay.h"
 #include "WashBay.h"
+#include "Owned_Bays.h"
+#include "Owned_Cars.h"
 #include "UI.h"
 
 // The "maestro": owns every car, bay and list, and runs the simulation.
@@ -49,48 +51,58 @@ private:
 
     // Ownership: every car / bay is created once here and deleted once in ~Center.
     // All other lists only hold pointers to them.
-    LinkedQueue<car*> ownedCars;
-    LinkedQueue<Bay*> ownedBays;
-    LinkedQueue<WashBay*> ownedWashBays;
+    Owned_Cars ownedCars;
+    Owned_Bays<DiagBay> ownedDiagBays;
+    Owned_Bays<MechBay> ownedMechBays;
+    Owned_Bays<ElecBay> ownedElecBays;
+    Owned_Bays<WashBay> ownedWashBays;
 
     int totalCars;
     int terminalCars;
     int timestep;
-    int onTimeCarsSinceLateRelease;
+    int onTimeCarsThisTimestep;      // on-time cars that arrived in the current timestep
+    int onTimeCarsSinceLateRelease;  // on-time cars counted while late cars were waiting
 
     int WB_Cap;
     int Pcancel;
     int Presc;
     int M;
 
-    // Phase-2 arrival handling.
-    bool ClassifyArrivedCars();
-    void MoveEarlyCarsToReady(bool onTimeCarArrived);
+    // ---- Stages of one timestep, in the order Simulate calls them (see the plan).
+    // Arrivals (Center_Arrival.cpp, Salma)
+    void MoveArrivedCars();
+    void MoveEarlyToReady();
     void HandleLateCancellation();
+    bool CancelAfterDiagnosis(car* currentCar);   // true if the car cancelled
     void MoveLateToReady();
     void AssignReadyToDiagnosis();
+
+    // Rescheduling (Center.cpp, Abdelrahman)
+    void HandleEarlyRescheduling();
+
+    // Diagnosis (Center_Diagnosis.cpp, Sama)
     void FinishDiagnosis();
+    void MoveToNextWaitList(car* currentCar);     // also called by FinishService
+
+    // Service (Center_Service.cpp, Amina)
     void AssignWaitingToBays();
     void FinishService();
-
-    // Helpers
-    void MoveToRandomWaitList(car* currentCar);
     bool RemoveOneWaitingCar(car*& removedCar);
     bool AssignOneWaitingCar();
     void ReleaseServiceBay(car* currentCar);
+
+    // Shared helpers (Center.cpp)
     void CancelCar(car* currentCar);
     void FinishCar(car* currentCar);
     void PrintState(const UI& ui) const;
 
 public:
     Center();
-    Center(int diagBays, int mechBays, int elecBays, int washBays, int washCapacity);
     ~Center();
 
     bool LoadInputFile(const char* filename);
     void Simulate(UI& ui, bool interactive);
-    void HandleEarlyRescheduling();
-    bool WriteOutputFile(const char* filename);
+    bool WriteOutputFile(const char* filename) const;
 };
 
 #endif

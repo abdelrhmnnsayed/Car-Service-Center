@@ -25,5 +25,8 @@ int main()
     if (!center.WriteOutputFile(outputFilename))
         return 1;
 
+    if (!interactive)
+        ui.PrintSilentEnd();
+
     return 0;
 }
