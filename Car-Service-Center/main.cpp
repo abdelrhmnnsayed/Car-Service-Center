@@ -1,59 +1,63 @@
+#include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <ctime>
 #include <fstream>
 #include <iostream>
-#include <string>
 #include "Center.h"
 #include "UI.h"
 
-static bool FileExists(const std::string& path)
+static bool FileExists(const char* path)
 {
     std::ifstream file(path);
     return file.is_open();
 }
 
-static bool HasDirectory(const std::string& path)
+static bool HasDirectory(const char* path)
 {
-    return path.find('/') != std::string::npos ||
-           path.find('\\') != std::string::npos;
+    return std::strchr(path, '/') != nullptr || std::strchr(path, '\\') != nullptr;
 }
 
-static std::string ResolveInputPath(const std::string& filename)
+// A bare input file name that is not in the current folder is looked for in the
+// "Test cases" folder. The path that was found (or the name as typed) goes in 'resolved'.
+static void ResolveInputPath(const char* filename, char* resolved, int size)
 {
-    if (FileExists(filename))
-        return filename;
+    const char* prefixes[] = { "", "Test cases\\", "..\\Test cases\\", "..\\..\\Test cases\\" };
 
-    if (HasDirectory(filename))
-        return filename;
-
-    const std::string candidates[] = {
-        "Test cases\\" + filename,
-        "..\\Test cases\\" + filename,
-        "..\\..\\Test cases\\" + filename
-    };
-
-    for (const std::string& candidate : candidates)
+    if (!HasDirectory(filename))
     {
-        if (FileExists(candidate))
-            return candidate;
+        for (const char* prefix : prefixes)
+        {
+            std::snprintf(resolved, size, "%s%s", prefix, filename);
+
+            if (FileExists(resolved))
+                return;
+        }
     }
 
-    return filename;
+    std::snprintf(resolved, size, "%s", filename);
 }
 
-static std::string ResolveOutputPath(const std::string& filename,
-                                     const std::string& resolvedInputPath)
+// A path typed by the user is respected. A bare file name is saved beside the input file,
+// so the outputs go into the Test cases folder next to their inputs.
+static void ResolveOutputPath(const char* filename, const char* inputPath, char* resolved, int size)
 {
-    // An explicitly supplied path is respected. A bare filename is saved
-    // beside the input file, so outputs naturally go into the Test cases folder.
-    if (HasDirectory(filename))
-        return filename;
+    const char* separator = nullptr;
 
-    const std::string::size_type separator = resolvedInputPath.find_last_of("/\\\\");
-    if (separator != std::string::npos)
-        return resolvedInputPath.substr(0, separator + 1) + filename;
+    for (const char* p = inputPath; *p != '\0'; p++)
+    {
+        if (*p == '/' || *p == '\\')
+            separator = p;
+    }
 
-    return filename;
+    if (HasDirectory(filename) || separator == nullptr)
+    {
+        std::snprintf(resolved, size, "%s", filename);
+        return;
+    }
+
+    int folderLength = static_cast<int>(separator - inputPath) + 1;
+    std::snprintf(resolved, size, "%.*s%s", folderLength, inputPath, filename);
 }
 
 int main()
@@ -65,26 +69,29 @@ int main()
 
     char inputFilename[256];
     char outputFilename[256];
+    char inputPath[256];
+    char outputPath[256];
 
     bool interactive = ui.ReadModeIsInteractive();
     ui.ReadInputFilename(inputFilename, 256);
     ui.ReadOutputFilename(outputFilename, 256);
 
-    const std::string inputPath = ResolveInputPath(inputFilename);
-    const std::string outputPath = ResolveOutputPath(outputFilename, inputPath);
+    ResolveInputPath(inputFilename, inputPath, 256);
+    ResolveOutputPath(outputFilename, inputPath, outputPath, 256);
 
-    if (!center.LoadInputFile(inputPath.c_str()))
+    if (!center.LoadInputFile(inputPath))
         return 1;
 
     center.Simulate(ui, interactive);
 
-    if (!center.WriteOutputFile(outputPath.c_str()))
+    if (!center.WriteOutputFile(outputPath))
         return 1;
 
-    if (!interactive)
+    // Silent mode prints only its two lines.
+    if (interactive)
+        std::cout << "Output saved to: " << outputPath << std::endl;
+    else
         ui.PrintSilentEnd();
-
-    std::cout << "Output saved to: " << outputPath << std::endl;
 
     return 0;
 }
