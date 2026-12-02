@@ -1,10 +1,11 @@
 #include <cstdlib>
 #include "Center.h"
 
-bool Center::ClassifyArrivedCars()
+void Center::MoveArrivedCars()
 {
-    bool onTimeCarArrived = false;
     car* currentCar = nullptr;
+
+    onTimeCarsThisTimestep = 0;   // start counting this timestep's on-time cars
 
     while (idleCars.peek(currentCar) && currentCar != nullptr &&
            currentCar->getVT() <= timestep)
@@ -25,15 +26,12 @@ bool Center::ClassifyArrivedCars()
         {
             currentCar->setStatus(car::REDY);
             readyCars.enqueue(currentCar);
-            onTimeCarsSinceLateRelease++;
-            onTimeCarArrived = true;
+            onTimeCarsThisTimestep++;
         }
     }
-
-    return onTimeCarArrived;
 }
 
-void Center::MoveEarlyCarsToReady(bool onTimeCarArrived)
+void Center::MoveEarlyToReady()
 {
     car* currentCar = nullptr;
     int priority = 0;
@@ -48,7 +46,7 @@ void Center::MoveEarlyCarsToReady(bool onTimeCarArrived)
     }
 
     // If no on-time car arrived and REDY is empty, allow up to three early cars through.
-    if (readyCars.isEmpty() && !onTimeCarArrived)
+    if (readyCars.isEmpty() && onTimeCarsThisTimestep == 0)
     {
         for (int i = 0; i < 3; i++)
         {
@@ -61,22 +59,79 @@ void Center::MoveEarlyCarsToReady(bool onTimeCarArrived)
     }
 }
 
-void Center::HandleEarlyRescheduling()
+// Phase-2 cancellation: uses Pcancel and may select any late car.
+void Center::HandleLateCancellation()
 {
-    if (earlyCars.isEmpty())
+    if (rand() % 100 >= Pcancel)
         return;
 
-    if (rand() % 100 >= Presc)
-        return;
+    car* cancelledCar = nullptr;
 
+    if (lateCars.RemoveRandomCar(cancelledCar))
+        CancelCar(cancelledCar);
+}
+
+// Cancellation after diagnosis (feature 6): a car that just finished diagnosis cancels with
+// probability Pcancel. Returns true if it cancelled, so the caller stops handling the car.
+bool Center::CancelAfterDiagnosis(car* currentCar)
+{
+    if (rand() % 100 >= Pcancel)
+        return false;
+
+    CancelCar(currentCar);
+    return true;
+}
+
+// A late car must wait for 3 on-time cars to enter REDY before it moves to REDY, and at most
+// 2 late cars move per timestep. onTimeCarsSinceLateRelease counts the on-time cars that
+// arrived while late cars were waiting; every late car that moves uses up 3 of them.
+void Center::MoveLateToReady()
+{
+    const int ON_TIME_CARS_TO_WAIT_FOR = 3;
+    const int MAX_LATE_PER_TIMESTEP = 2;
+
+    if (lateCars.isEmpty())
+    {
+        onTimeCarsSinceLateRelease = 0;   // nobody is waiting, so nothing is counted
+        return;
+    }
+
+    onTimeCarsSinceLateRelease += onTimeCarsThisTimestep;
+
+    int movedCars = 0;
     car* currentCar = nullptr;
-    if (!earlyCars.RemoveRandomCar(currentCar) || currentCar == nullptr)
-        return;
 
-    int newPT = currentCar->getPT() + 1 + rand() % 10;
-    int newVT = timestep + 1 + rand() % 10;
+    while (movedCars < MAX_LATE_PER_TIMESTEP && !lateCars.isEmpty() &&
+           onTimeCarsSinceLateRelease >= ON_TIME_CARS_TO_WAIT_FOR)
+    {
+        lateCars.dequeue(currentCar);
+        currentCar->setStatus(car::REDY);
+        readyCars.enqueue(currentCar);
 
-    currentCar->reschedule(newPT, newVT);
-    currentCar->setStatus(car::IDLE);
-    idleCars.InsertCar(currentCar);
+        onTimeCarsSinceLateRelease -= ON_TIME_CARS_TO_WAIT_FOR;
+        movedCars++;
+    }
+
+    if (lateCars.isEmpty())
+        onTimeCarsSinceLateRelease = 0;
+}
+
+// 2.5 / 2.6: Every free diagnosis bay takes one car from REDY (diagnosis = 3 timesteps).
+void Center::AssignReadyToDiagnosis()
+{
+    while (!freeDiagnosisBays.isEmpty() && !readyCars.isEmpty())
+    {
+        DiagBay* bay = nullptr;
+        car* currentCar = nullptr;
+
+        freeDiagnosisBays.dequeue(bay);
+        readyCars.dequeue(currentCar);
+
+        bay->assignCar(currentCar, timestep);
+        currentCar->setDiagBay(bay);
+        currentCar->setStatus(car::DIAG);
+
+        // Negative priority puts the earliest completion time at the front.
+        diagnosisCars.enqueue(currentCar, -(timestep + currentCar->getDD()));
+    }
 }

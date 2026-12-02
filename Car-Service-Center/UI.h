@@ -81,6 +81,11 @@ public:
         std::cout << "Simulation Starts in Silent mode ..." << std::endl;
     }
 
+    void PrintSilentEnd() const
+    {
+        std::cout << "Simulation ends, Output file created" << std::endl;
+    }
+
     // Waits for the user. Returns false if the user asked to run to the end ('q').
     bool WaitForNextStep() const
     {

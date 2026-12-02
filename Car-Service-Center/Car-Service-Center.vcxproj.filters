@@ -108,6 +108,12 @@
     <ClInclude Include="Bay.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="Owned_Bays.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="Owned_Cars.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="Free_List.h">
       <Filter>Header Files</Filter>
     </ClInclude>

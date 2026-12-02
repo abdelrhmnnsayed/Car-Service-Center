@@ -27,12 +27,11 @@ private:
     CarStatus status;
     SequenceType sequenceType;
     bool rescheduled;       // true if the car rescheduled its appointment (for statistics)
+    bool sequenceAssigned;  // true once diagnosis has set SS/FS (statistics only count those cars)
 
     // Statistics
     int endTime;            // finish time (FNSH) or cancel time (CNCL)
-    int totalWaitTime;      // TW: time spent waiting, not inside a service bay
     int totalServiceTime;   // TS: time spent inside service bays
-    int waitStart;          // timestep the current wait began
 
     // Required services (a list of pointers; services are never copied)
     LinkedQueue<Service*> services;
@@ -57,11 +56,10 @@ public:
         status = IDLE;
         sequenceType = SS;
         rescheduled = false;
+        sequenceAssigned = false;
 
         endTime = 0;
-        totalWaitTime = 0;
         totalServiceTime = 0;
-        waitStart = 0;
 
         diagBay = nullptr;
         mechBay = nullptr;
@@ -95,17 +93,22 @@ public:
     CarStatus getStatus() const { return status; }
     void setStatus(CarStatus s) { status = s; }
     SequenceType getSequenceType() const { return sequenceType; }
-    void setSequenceType(SequenceType s) { sequenceType = s; }
+    bool hasSequenceType() const { return sequenceAssigned; }
+    void setSequenceType(SequenceType s)
+    {
+        sequenceType = s;
+        sequenceAssigned = true;
+    }
 
     // Finish / cancel time
     int getEndTime() const { return endTime; }
     void setEndTime(int time) { endTime = time; }
 
     // Statistics
-    int getTW() const { return totalWaitTime; }
+    // FT = VT + TW + TS, so TW = FT - VT - TS (valid once the car is FNSH or CNCL).
+    int getFT() const { return endTime; }
     int getTS() const { return totalServiceTime; }
-    void beginWait(int timestep) { waitStart = timestep; }
-    void endWait(int timestep) { totalWaitTime += timestep - waitStart; }
+    int getTW() const { return endTime - VT - totalServiceTime; }
     void addServiceTime(int duration) { totalServiceTime += duration; }
 
     // Bays

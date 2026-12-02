@@ -11,6 +11,9 @@ class Finished_List : public ArrayStack<car*>
 public:
     int Count() const { return top + 1; }
 
+    // Read-only access by position (0 = oldest, Count() - 1 = latest). Used to write the output file.
+    car* GetCarAt(int index) const { return items[index]; }
+
     // "75 DONE: [C91, 168] ..."  ([CarID, FinishTime], latest first)
     void Print() const
     {
