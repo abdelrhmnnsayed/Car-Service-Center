@@ -1,0 +1,93 @@
+Test_description.txt
+Car Service Center - Phase 2 - Team T30
+
+HOW THE FILES ARE USED
+- There are six input files, input_test1.txt to input_test6.txt, in the folder "Test cases".
+  Each one has its output file, output_test1.txt to output_test6.txt, produced by running
+  the final program on it.
+- Every input file follows the format of the project description:
+    line 1:  N_DU N_MU N_EU N_WU      number of diagnosis, mechanical, electrical and wash bays
+    line 2:  WB_Cap                   capacity of a wash bay
+    line 3:  Pcancel Presc            cancellation and rescheduling probabilities (0 to 100)
+    line 4:  M                        number of cars
+    then M lines:  VT CID PT DD       sorted by arrival time VT
+- A car is EARLY if VT < PT, LATE if VT > PT, and ON TIME if VT = PT.
+- The number of cars grows from 100 (file 1) to 350 (file 6).
+
+----------------------------------------------------------------------------------------
+input_test1.txt - 100 cars - LIGHT LOAD
+  Bays: 8 diagnosis, 6 mechanical, 6 electrical, 6 wash (capacity 5). Pcancel 20, Presc 30.
+  Cars: 40 early, 21 on time, 39 late.
+  Scenario: many free bays, so cars hardly wait for a diagnosis bay or a service bay.
+  Shows the normal path of a car through every list, with low bay utilization.
+  Rules exercised: arrivals into ERLY, LATE and REDY; early cars released at their PT;
+  late cars waiting for 3 on-time cars; a few cancellations and reschedulings;
+  services in SS and FS order.
+  What to check in the output: small waiting times, low utilization, all cars finish or cancel.
+  Observed in the final run: #i will write it after the final run#
+
+input_test2.txt - 150 cars - CANCELLATION (the file that illustrates cancellation)
+  Bays: 3 diagnosis, 3 mechanical, 2 electrical, 2 wash (capacity 4). Pcancel 50, Presc 10.
+  Cars: 45 early, 15 on time, 90 late.
+  Scenario: most cars arrive late and there are very few on-time cars, so the LATE list stays
+  long (a late car needs 3 on-time cars before it moves) and many late cars cancel while waiting.
+  A high Pcancel also makes many cars cancel right after diagnosis.
+  Rules exercised: cancellation of a random LATE car (not only the first one); cancellation
+  after diagnosis; the rule of 3 on-time cars and at most 2 late cars per timestep;
+  the early-car exception when REDY is empty.
+  What to check in the output: a high Cancellation Rate; many lines with state C and TS = 0;
+  the cancel time of a cancelled car is its finish time (FT).
+  Observed in the final run: #i will write it after the final run#
+
+input_test3.txt - 200 cars - EARLY CARS AND RESCHEDULING
+  Bays: 4 diagnosis, 4 mechanical, 3 electrical, 3 wash (capacity 5). Pcancel 5, Presc 60.
+  Cars: 130 early, 50 on time, 20 late.
+  Scenario: most cars arrive before their appointment, so ERLY is long, and a high Presc makes
+  many early cars reschedule to a later PT and a later arrival VT.
+  Rules exercised: ERLY ordered by PT; early cars released at PT; early rescheduling (new PT is
+  greater than the old PT, new VT is after the current timestep, and the car goes back to IDLE);
+  rescheduled cars arrive again at their new VT.
+  What to check in the output: a high Rescheduling Rate; many cars whose VT in the output is
+  different from their VT in the input file.
+  Observed in the final run: #i will write it after the final run#
+
+input_test4.txt - 250 cars - SS AND FS CARS WITH BUSY SERVICE BAYS
+  Bays: 4 diagnosis, 2 mechanical, 2 electrical, 2 wash (capacity 3). Pcancel 8, Presc 10.
+  Cars: 75 early, 100 on time, 75 late.
+  Scenario: balanced arrivals and few service bays, so the three waiting lists are long.
+  Strict (SS) cars follow their service order and flexible (FS) cars join the waiting list with
+  the smallest total waiting time.
+  Rules exercised: random service lists generated at the end of diagnosis; SS and FS routing;
+  first come first served from each waiting list; cars going back to a waiting list for their
+  next service.
+  What to check in the output: both the SS and the FS average waiting times are printed
+  (not N/A), the latency reduction line is printed, and the utilization of the service bays is high.
+  Observed in the final run: #i will write it after the final run#
+
+input_test5.txt - 300 cars - WASH BAY BOTTLENECK
+  Bays: 6 diagnosis, 6 mechanical, 6 electrical, 1 wash (capacity 3). Pcancel 5, Presc 5.
+  Cars: 60 early, 180 on time, 60 late.
+  Scenario: only one wash bay that holds 3 cars, and plenty of the other bays, so the wash
+  waiting list grows and the wash bay is full most of the time.
+  Rules exercised: wash bay capacity; the wash bay leaving the free list when full and coming
+  back when a car leaves; every car in the wash bay finishing at its own time.
+  What to check in the output: the wash bay utilization (WB) is the highest of the four types.
+  On the screen the free wash bay never shows more than 3 cars inside.
+  Observed in the final run: #i will write it after the final run#
+
+input_test6.txt - 350 cars - HEAVY LOAD, ALL RULES TOGETHER (the file that tests the most)
+  Bays: 2 diagnosis, 2 mechanical, 1 electrical, 1 wash (capacity 5). Pcancel 20, Presc 30.
+  Cars: 140 early, 71 on time, 139 late.
+  Scenario: few bays of every kind and many cars, so every list is busy for a long time and all
+  rules happen together: early, on-time and late arrivals, the early-car exception, the rule of 3
+  on-time cars for late cars, cancellations of late cars and after diagnosis, rescheduling,
+  SS and FS routing, and full wash bays.
+  What to check in the output: long waiting times, very high diagnosis utilization, all
+  statistics lines filled in.
+  Observed in the final run: #i will write it after the final run#
+
+----------------------------------------------------------------------------------------
+SUMMARY
+- The file that illustrates cancellation: input_test2.txt
+- The file that tests the most scenarios: input_test6.txt
+- Light load: input_test1.txt. Heavy load: input_test6.txt.
