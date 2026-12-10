@@ -1,23 +1,97 @@
-// Center_Service.cpp - service stage (features 11 and 12).   Owner: Amina
+// Center_Service.cpp - service stage (features 11 and 12).   Owner: Amina Amgad
 //
-// PLACEHOLDER: the Phase 1 random logic is kept so the program runs end to end.
-// Replace it with the real rules: FCFS from each waiting list, wash bay capacity,
-// the real service duration, and finished cars to FNSH.
-#include <cstdlib>
+// AssignWaitingToBays : gives waiting cars to free mechanical, electrical and wash bays,
+//                       first come first served, with the wash bay capacity rule.
+// FinishService       : takes the cars whose current service has ended out of InServ,
+//                       frees their bay, adds the service time and sends them to FNSH or to
+//                       the waiting list of their next service (Sama's MoveToNextWaitList).
+// ReleaseServiceBay   : frees the bay a car is using and puts it back in its free list.
 #include "Center.h"
 
-// 2.8: Up to 6 WAIT cars are assigned to randomly chosen bays.
+// ------------------------------------------------------------------ feature 11
+// Three blocks, one per bay type. No random choice anywhere:
+//   - the bay is always the FIRST bay of the free list,
+//   - the car is always the FIRST car of the waiting list (first come, first served).
+// A car in service is put in InServ with priority -(timestep + duration of its next
+// service). InServ serves the largest priority first, so the car that finishes first is
+// at the front, and FinishService only has to look at the front car.
+// Mechanical and electrical bays take one car, so the bay leaves the free list at once.
+// A wash bay takes up to WB_Cap cars: it stays in the free list while it still has room,
+// and leaves the free list only when it becomes full.
 void Center::AssignWaitingToBays()
 {
-    for (int i = 0; i < 6; i++)
-        AssignOneWaitingCar();
+    car* currentCar = nullptr;
+
+    // ---- Mechanical bays
+    while (!freeMechanicalBays.isEmpty() && !waitingMechanical.isEmpty())
+    {
+        MechBay* bay = nullptr;
+        freeMechanicalBays.dequeue(bay);          // first free bay
+        waitingMechanical.dequeue(currentCar);    // first waiting car (FCFS)
+
+        bay->assignCar(currentCar, timestep);     // the bay starts counting its busy time
+        currentCar->setMechBay(bay);
+
+        int duration = currentCar->getNextServiceDuration();
+        currentCar->setStatus(car::SERV);
+        inServiceCars.enqueue(currentCar, -(timestep + duration));
+    }
+
+    // ---- Electrical bays (same steps as the mechanical ones)
+    while (!freeElectricalBays.isEmpty() && !waitingElectrical.isEmpty())
+    {
+        ElecBay* bay = nullptr;
+        freeElectricalBays.dequeue(bay);
+        waitingElectrical.dequeue(currentCar);
+
+        bay->assignCar(currentCar, timestep);
+        currentCar->setElecBay(bay);
+
+        int duration = currentCar->getNextServiceDuration();
+        currentCar->setStatus(car::SERV);
+        inServiceCars.enqueue(currentCar, -(timestep + duration));
+    }
+
+    // ---- Wash bays
+    while (!freeWashBays.isEmpty() && !waitingWash.isEmpty())
+    {
+        WashBay* bay = nullptr;
+        freeWashBays.peek(bay);                   // look at the first free wash bay, keep it
+        waitingWash.dequeue(currentCar);
+
+        bay->assignCar(currentCar, timestep);
+        currentCar->setWashBay(bay);
+
+        // Every car in a wash bay has its own finish time (its own priority in InServ).
+        int duration = currentCar->getNextServiceDuration();
+        currentCar->setStatus(car::SERV);
+        inServiceCars.enqueue(currentCar, -(timestep + duration));
+
+        // The bay leaves the free list only when it is full. It is at the front of the
+        // list, because we just peeked it, so a dequeue removes exactly this bay.
+        if (bay->isFull())
+        {
+            WashBay* fullBay = nullptr;
+            freeWashBays.dequeue(fullBay);
+        }
+    }
 }
 
-// 2.9 / 2.10: Cars that spent 4 timesteps in SERV go to FNSH (40%) or back to WAIT (60%).
+// ------------------------------------------------------------------ feature 12
+// While the first car of InServ has finished its current service
+// (its end time <= timestep, i.e. its priority >= -timestep):
+//   1) take it out of InServ,
+//   2) remove the finished service from the car's list and read its duration,
+//   3) free the bay (the bay adds its busy time) and put it back in its free list,
+//   4) add the duration to the car's service time TS, then delete the service object,
+//   5) if the car has no service left it is finished (FNSH), otherwise it goes to the
+//      waiting list of its next service with Sama's MoveToNextWaitList.
+// The service time is added HERE because this is the moment the service is really done;
+// the waiting time is not tracked, it is derived at the end: TW = FT - VT - TS.
+// The service object is deleted HERE because it was created with new at diagnosis and,
+// once removed from the car's list, nothing else points to it (otherwise it would leak).
 void Center::FinishService()
 {
-    const int SERVICE_TIMESTEPS = 4;   // Phase 1 placeholder: any service takes 4 timesteps
-
     while (!inServiceCars.isEmpty())
     {
         car* currentCar = nullptr;
@@ -26,110 +100,34 @@ void Center::FinishService()
         inServiceCars.peek(currentCar, completionPriority);
 
         if (completionPriority < -timestep)
-            break;
+            break;   // the front car has not finished, so no other car has
 
         inServiceCars.dequeue(currentCar, completionPriority);
 
+        // The finished service is the car's next service (the one it was waiting for).
+        Service* finishedService = nullptr;
+        int duration = 0;
+        if (currentCar->removeNextService(finishedService) && finishedService != nullptr)
+            duration = finishedService->getDuration();   // read it before deleting
+
         ReleaseServiceBay(currentCar);
-        currentCar->addServiceTime(SERVICE_TIMESTEPS);
 
-        if (rand() % 100 < 40)
-            FinishCar(currentCar);
+        currentCar->addServiceTime(duration);
+        delete finishedService;   // delete of nullptr is safe
+
+        Service* nextService = nullptr;
+        if (!currentCar->getNextService(nextService))
+            FinishCar(currentCar);             // no service left: the car is finished
         else
-            MoveToNextWaitList(currentCar);
+            MoveToNextWaitList(currentCar);    // wait for the next service
     }
 }
 
-// Takes one car from a random non-empty WAIT list.
-bool Center::RemoveOneWaitingCar(car*& removedCar)
-{
-    int start = rand() % 3;
-
-    for (int i = 0; i < 3; i++)
-    {
-        int choice = (start + i) % 3;
-
-        if (choice == 0 && !waitingMechanical.isEmpty())
-            return waitingMechanical.dequeue(removedCar);
-
-        if (choice == 1 && !waitingElectrical.isEmpty())
-            return waitingElectrical.dequeue(removedCar);
-
-        if (choice == 2 && !waitingWash.isEmpty())
-            return waitingWash.dequeue(removedCar);
-    }
-
-    return false;
-}
-
-// Picks a random bay type (MB 60%, EB 30%, WB 10%). If no bay of that type is
-// available, no car is taken from the WAIT lists.
-bool Center::AssignOneWaitingCar()
-{
-    const int SERVICE_TIMESTEPS = 4;   // Phase 1 placeholder: any service takes 4 timesteps
-
-    int bayChoice = rand() % 100;
-    int bayType = 2;
-
-    if (bayChoice < 60)
-        bayType = 0;
-    else if (bayChoice < 90)
-        bayType = 1;
-
-    MechBay* mechanicalBay = nullptr;
-    ElecBay* electricalBay = nullptr;
-    WashBay* washBay = nullptr;
-
-    if (bayType == 0)
-    {
-        if (!freeMechanicalBays.peek(mechanicalBay))
-            return false;
-    }
-    else if (bayType == 1)
-    {
-        if (!freeElectricalBays.peek(electricalBay))
-            return false;
-    }
-    else
-    {
-        if (!freeWashBays.peek(washBay) || !washBay->isAvailable())
-            return false;
-    }
-
-    car* currentCar = nullptr;
-    if (!RemoveOneWaitingCar(currentCar) || currentCar == nullptr)
-        return false;
-
-    if (bayType == 0)
-    {
-        freeMechanicalBays.dequeue(mechanicalBay);
-        mechanicalBay->assignCar(currentCar, timestep);
-        currentCar->setMechBay(mechanicalBay);
-    }
-    else if (bayType == 1)
-    {
-        freeElectricalBays.dequeue(electricalBay);
-        electricalBay->assignCar(currentCar, timestep);
-        currentCar->setElecBay(electricalBay);
-    }
-    else
-    {
-        washBay->assignCar(currentCar, timestep);
-        currentCar->setWashBay(washBay);
-
-        // A wash bay stays in the free list until it reaches its capacity.
-        if (washBay->isFull())
-        {
-            WashBay* fullBay = nullptr;
-            freeWashBays.dequeue(fullBay);
-        }
-    }
-
-    currentCar->setStatus(car::SERV);
-    inServiceCars.enqueue(currentCar, -(timestep + SERVICE_TIMESTEPS));
-    return true;
-}
-
+// Frees the bay the car is using and makes it available again.
+//   Mechanical / electrical: the bay held only this car, so it goes back to the free list.
+//   Wash: only THIS car leaves the bay (the others stay inside). If the bay was full it was
+//   not in the free list, so now that it has room again it goes back. If it was not full it
+//   is still in the free list, and adding it again would put it there twice.
 void Center::ReleaseServiceBay(car* currentCar)
 {
     if (currentCar->getMechBay() != nullptr)
@@ -155,7 +153,6 @@ void Center::ReleaseServiceBay(car* currentCar)
         bay->releaseCar(currentCar, timestep);
         currentCar->setWashBay(nullptr);
 
-        // A full wash bay is not in the free list; it returns when a car leaves.
         if (wasFull)
             freeWashBays.enqueue(bay);
     }

@@ -156,6 +156,51 @@ public:
         return total;
     }
 
+    // (Sama, feature 10) True if the car still has at least one service of this type.
+    // The queue is walked with a temporary queue and every service is put back in the
+    // same order, so the car's service list is not changed.
+    bool hasServiceOfType(Service::ServiceType type)
+    {
+        bool found = false;
+        LinkedQueue<Service*> tempQueue;
+        Service* current;
+
+        while (services.dequeue(current))
+        {
+            if (current->getType() == type)
+                found = true;
+            tempQueue.enqueue(current);
+        }
+        while (tempQueue.dequeue(current))
+            services.enqueue(current);
+
+        return found;
+    }
+
+    // (Sama, feature 10) Makes the FIRST service of this type the car's next service.
+    // The other services keep their old order behind it. Used for FS cars, so the service
+    // at the front is the one the car is waiting for in its waiting list.
+    // If the car has no service of this type, the list is left as it was.
+    void moveServiceToFront(Service::ServiceType type)
+    {
+        LinkedQueue<Service*> others;     // every service except the chosen one, in order
+        Service* chosen = nullptr;
+        Service* current;
+
+        while (services.dequeue(current))
+        {
+            if (chosen == nullptr && current->getType() == type)
+                chosen = current;         // the first service of this type
+            else
+                others.enqueue(current);
+        }
+
+        if (chosen != nullptr)
+            services.enqueue(chosen);     // the chosen service goes first
+        while (others.dequeue(current))
+            services.enqueue(current);    // then the others, in their old order
+    }
+
     void printServices()
     {
         LinkedQueue<Service*> tempQueue;

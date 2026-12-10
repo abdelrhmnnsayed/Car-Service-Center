@@ -24,7 +24,6 @@ input_test1.txt - 100 cars - LIGHT LOAD
   late cars waiting for 3 on-time cars; a few cancellations and reschedulings;
   services in SS and FS order.
   What to check in the output: small waiting times, low utilization, all cars finish or cancel.
-  Observed in the final run: #i will write it after the final run#
 
 input_test2.txt - 150 cars - CANCELLATION (the file that illustrates cancellation)
   Bays: 3 diagnosis, 3 mechanical, 2 electrical, 2 wash (capacity 4). Pcancel 50, Presc 10.
@@ -37,7 +36,6 @@ input_test2.txt - 150 cars - CANCELLATION (the file that illustrates cancellatio
   the early-car exception when REDY is empty.
   What to check in the output: a high Cancellation Rate; many lines with state C and TS = 0;
   the cancel time of a cancelled car is its finish time (FT).
-  Observed in the final run: #i will write it after the final run#
 
 input_test3.txt - 200 cars - EARLY CARS AND RESCHEDULING
   Bays: 4 diagnosis, 4 mechanical, 3 electrical, 3 wash (capacity 5). Pcancel 5, Presc 60.
@@ -49,7 +47,6 @@ input_test3.txt - 200 cars - EARLY CARS AND RESCHEDULING
   rescheduled cars arrive again at their new VT.
   What to check in the output: a high Rescheduling Rate; many cars whose VT in the output is
   different from their VT in the input file.
-  Observed in the final run: #i will write it after the final run#
 
 input_test4.txt - 250 cars - SS AND FS CARS WITH BUSY SERVICE BAYS
   Bays: 4 diagnosis, 2 mechanical, 2 electrical, 2 wash (capacity 3). Pcancel 8, Presc 10.
@@ -60,9 +57,8 @@ input_test4.txt - 250 cars - SS AND FS CARS WITH BUSY SERVICE BAYS
   Rules exercised: random service lists generated at the end of diagnosis; SS and FS routing;
   first come first served from each waiting list; cars going back to a waiting list for their
   next service.
-  What to check in the output: both the SS and the FS average waiting times are printed
-  (not N/A), the latency reduction line is printed, and the utilization of the service bays is high.
-  Observed in the final run: #i will write it after the final run#
+  What to check in the output: both the SS and the FS average waiting times are printed,
+  the latency reduction line is printed, and the utilization of the service bays is high.
 
 input_test5.txt - 300 cars - WASH BAY BOTTLENECK
   Bays: 6 diagnosis, 6 mechanical, 6 electrical, 1 wash (capacity 3). Pcancel 5, Presc 5.
@@ -73,7 +69,6 @@ input_test5.txt - 300 cars - WASH BAY BOTTLENECK
   back when a car leaves; every car in the wash bay finishing at its own time.
   What to check in the output: the wash bay utilization (WB) is the highest of the four types.
   On the screen the free wash bay never shows more than 3 cars inside.
-  Observed in the final run: #i will write it after the final run#
 
 input_test6.txt - 350 cars - HEAVY LOAD, ALL RULES TOGETHER (the file that tests the most)
   Bays: 2 diagnosis, 2 mechanical, 1 electrical, 1 wash (capacity 5). Pcancel 20, Presc 30.
@@ -84,10 +79,8 @@ input_test6.txt - 350 cars - HEAVY LOAD, ALL RULES TOGETHER (the file that tests
   SS and FS routing, and full wash bays.
   What to check in the output: long waiting times, very high diagnosis utilization, all
   statistics lines filled in.
-  Observed in the final run: #i will write it after the final run#
 
 ----------------------------------------------------------------------------------------
-SUMMARY
 - The file that illustrates cancellation: input_test2.txt
 - The file that tests the most scenarios: input_test6.txt
 - Light load: input_test1.txt. Heavy load: input_test6.txt.

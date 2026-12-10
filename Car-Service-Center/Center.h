@@ -83,12 +83,11 @@ private:
     // Diagnosis (Center_Diagnosis.cpp, Sama)
     void FinishDiagnosis();
     void MoveToNextWaitList(car* currentCar);     // also called by FinishService
+    void GenerateServices(car* currentCar);       // random services + SS / FS type
 
     // Service (Center_Service.cpp, Amina)
     void AssignWaitingToBays();
     void FinishService();
-    bool RemoveOneWaitingCar(car*& removedCar);
-    bool AssignOneWaitingCar();
     void ReleaseServiceBay(car* currentCar);
 
     // Shared helpers (Center.cpp)
