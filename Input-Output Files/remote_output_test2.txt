@@ -1,12 +1,12 @@
-FT CID PT VT TW TS State
-23 C2208 19 19 0 0 F
-20 C2207 18 18 0 0 F
-12 C2206 7 7 0 0 F
-8 C2204 2 2 1 0 F
-7 C2203 1 1 0 0 F
-6 C2205 3 3 2 0 F
-3 C2202 1 1 0 0 F
-2 C2201 1 1 0 0 F
+FT CID PT VT TW State
+23 C2208 19 19 0 F
+20 C2207 18 18 0 F
+12 C2206 7 7 0 F
+8 C2204 2 2 1 F
+7 C2203 1 1 0 F
+6 C2205 3 3 2 F
+3 C2202 1 1 0 F
+2 C2201 1 1 0 F
 
 -------------------- Rescue Statistics --------------------
 Total Rescue Simulation Time = 27 | Requests = 8 | Completed = 8

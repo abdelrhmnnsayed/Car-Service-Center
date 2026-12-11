@@ -274,7 +274,10 @@ bool Center::WriteOutputFile(const char* filename) const
         return false;
     }
 
-    outputFile << "FT CID PT VT TW TS State\n";
+    if (rescueMode)
+        outputFile << "FT CID PT VT TW State\n";
+    else
+        outputFile << "FT CID PT VT TW TS State\n";
 
     int totalWait = 0;
     int totalService = 0;
@@ -318,9 +321,10 @@ bool Center::WriteOutputFile(const char* filename) const
                    << 'C' << currentCar->getCID() << ' '
                    << currentCar->getPT() << ' '
                    << currentCar->getVT() << ' '
-                   << tw << ' '
-                   << ts << ' '
-                   << state << '\n';
+                   << tw << ' ';
+        if (!rescueMode)
+            outputFile << ts << ' ';
+        outputFile << state << '\n';
 
         totalWait += tw;
         totalService += ts;
