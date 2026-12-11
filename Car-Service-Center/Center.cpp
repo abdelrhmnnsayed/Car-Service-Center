@@ -19,15 +19,12 @@ Center::Center() :
     Pcancel = 0;
     Presc = 0;
     M = 0;
-    comboRequestCount = 0;
-    comboCompletedCount = 0;
-    comboServiceTime = 0;
+    rescueMode = false;
     remoteRequestCount = 0;
     remoteCompletedCount = 0;
     remoteWaitingTotal = 0;
     remoteTravelTotal = 0;
     activeRescueTrips = 0;
-    vipCarCount = 0;
 }
 
 Center::~Center()

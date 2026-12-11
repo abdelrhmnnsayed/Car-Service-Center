@@ -195,13 +195,6 @@ void Center::FinishService()
         if (currentCar->removeNextService(finishedService) && finishedService != nullptr)
             duration = finishedService->getDuration();   // read it before deleting
 
-        if (finishedService != nullptr &&
-            finishedService->getType() == Service::COMBO)
-        {
-            comboCompletedCount++;
-            comboServiceTime += duration;
-        }
-
         ReleaseServiceBay(currentCar);
 
         currentCar->addServiceTime(duration);

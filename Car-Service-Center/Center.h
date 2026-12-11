@@ -80,15 +80,12 @@ private:
     int Pcancel;
     int Presc;
     int M;
-    int comboRequestCount;
-    int comboCompletedCount;
-    int comboServiceTime;
+    bool rescueMode;
     int remoteRequestCount;
     int remoteCompletedCount;
     int remoteWaitingTotal;
     int remoteTravelTotal;
     int activeRescueTrips;
-    int vipCarCount;
 
     // ---- Stages of one timestep, in the order Simulate calls them (see the plan).
     // Arrivals (Center_Arrival.cpp, Salma)

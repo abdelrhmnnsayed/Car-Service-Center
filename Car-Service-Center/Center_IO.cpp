@@ -40,8 +40,10 @@ bool Center::LoadInputFile(const char* filename)
         return false;
     }
 
+    // A leading Rescue token selects the standalone rescue-only input format.
     if (std::strcmp(firstToken, "Rescue") == 0)
     {
+        rescueMode = true;
         int rescueBayCount;
         if (!(inputFile >> rescueBayCount) ||
             rescueBayCount < 0 || rescueBayCount > MAX_INPUT_CARS)
@@ -202,6 +204,7 @@ bool Center::LoadInputFile(const char* filename)
             return false;
         }
 
+        // Optional per-car fields are VIP then COMPO, each 0/1; omitted fields preserve old inputs.
         std::string optionalFlags;
         std::getline(inputFile, optionalFlags);
         std::istringstream flagStream(optionalFlags);
@@ -239,8 +242,6 @@ bool Center::LoadInputFile(const char* filename)
         ownedCars.enqueue(newCar);
         idleCars.InsertCar(newCar);
         totalCars++;
-        vipCarCount += vipFlag;
-        comboRequestCount += comboFlag;
     }
 
     char unexpected[32];
@@ -343,102 +344,98 @@ bool Center::WriteOutputFile(const char* filename) const
         }
     }
 
-    // Averages are over all cars (finished and cancelled).
-    double averageWait = totalCars > 0 ? static_cast<double>(totalWait) / totalCars : 0.0;
-    double averageService = totalCars > 0 ? static_cast<double>(totalService) / totalCars : 0.0;
-    double fsAverageWait = fsCount > 0 ? static_cast<double>(fsWait) / fsCount : 0.0;
-    double ssAverageWait = ssCount > 0 ? static_cast<double>(ssWait) / ssCount : 0.0;
-
-    // Bay utilization of a type = sum of busy time of its bays /
-    //                             (total simulation time * number of bays of that type).
     double totalTime = static_cast<double>(timestep);
-    double mbUtilization = Percent(ownedMechBays.GetTotalBusyTime(), totalTime * ownedMechBays.Count());
-    double wbUtilization = Percent(ownedWashBays.GetTotalBusyTime(), totalTime * ownedWashBays.Count());
-    double ebUtilization = Percent(ownedElecBays.GetTotalBusyTime(), totalTime * ownedElecBays.Count());
-    double dbUtilization = Percent(ownedDiagBays.GetTotalBusyTime(), totalTime * ownedDiagBays.Count());
 
     outputFile << std::fixed << std::setprecision(1);
 
-    outputFile << "\n------------------------ Statistics ------------------------\n";
-    outputFile << "Total Simulation Time = " << timestep << " | Total Cars = " << totalCars << '\n';
-    outputFile << "Avg Waiting Time (TW) = " << averageWait << " timesteps | Avg Service Time (TS) = "
-               << averageService << " timesteps\n";
-
-    if (averageService > 0)
-        outputFile << "Average Wait-to-Service Ratio: " << Percent(averageWait, averageService)
-                   << "%   (Avg wait/Avg service)\n";
-    else
-        outputFile << "Average Wait-to-Service Ratio: N/A   (Avg wait/Avg service)\n";
-
-    outputFile << "Bay Utilization: MB = " << mbUtilization << "%, WB = " << wbUtilization
-               << "%, EB = " << ebUtilization << "%, DB = " << dbUtilization << "%\n";
-
-    outputFile << "Cancellation Rate = " << Percent(cancelledCars.Count(), totalCars)
-               << "% | Rescheduling Rate = " << Percent(rescheduledCount, totalCars) << "%\n";
-
-    if (fsCount > 0)
-        outputFile << "Flexible Sequence (FS) Average WT: " << fsAverageWait << " timesteps\n";
-    else
-        outputFile << "Flexible Sequence (FS) Average WT: N/A\n";
-
-    if (ssCount > 0)
-        outputFile << "Strict Sequence (SS) Average WT: " << ssAverageWait << " timesteps\n";
-    else
-        outputFile << "Strict Sequence (SS) Average WT: N/A\n";
-
-    if (fsCount > 0 && ssCount > 0 && ssAverageWait > 0)
-        outputFile << "=> " << Percent(ssAverageWait - fsAverageWait, ssAverageWait)
-                   << "% latency reduction via FS\n";
-    else
-        outputFile << "=> latency reduction via FS: N/A\n";
-
-    if (vipCarCount > 0 || comboRequestCount > 0 || remoteRequestCount > 0)
+    if (rescueMode)
     {
-        outputFile << "\n---------------------- Feature Statistics --------------------\n";
-        if (vipCarCount > 0)
-            outputFile << "VIP Cars = " << vipCarCount
-                       << " | VIP cars use queue-wait priority within each stage\n";
+        // Rescue-only runs get one focused statistics block, not regular-center metrics.
+        double averageRemoteWait = remoteRequestCount > 0
+            ? static_cast<double>(remoteWaitingTotal) / remoteRequestCount
+            : 0.0;
+        double averageRemoteTravel = remoteRequestCount > 0
+            ? static_cast<double>(remoteTravelTotal) / remoteRequestCount
+            : 0.0;
+        double rescueUtilization = Percent(
+            ownedRescueBays.GetTotalBusyTime(),
+            totalTime * ownedRescueBays.Count());
 
-        if (comboRequestCount > 0)
+        outputFile << "\n-------------------- Rescue Statistics --------------------\n";
+        outputFile << "Total Rescue Simulation Time = " << timestep
+                   << " | Requests = " << remoteRequestCount
+                   << " | Completed = " << remoteCompletedCount << '\n';
+        outputFile << "Avg RMOT Waiting Time = " << averageRemoteWait
+                   << " timesteps | Avg Outbound Travel Time = "
+                   << averageRemoteTravel << " timesteps\n";
+        outputFile << "Rescue Bay Utilization = " << rescueUtilization << "%\n";
+        outputFile << "Remote Trips (CID Distance_KM RMOT_Wait Outbound_Travel FT):\n";
+        for (int i = 0; i < ownedCars.Count(); i++)
         {
-            double averageComboTime = comboCompletedCount > 0
-                ? static_cast<double>(comboServiceTime) / comboCompletedCount
-                : 0.0;
-            outputFile << "COMBO Requests = " << comboRequestCount
-                       << " | Completed = " << comboCompletedCount
-                       << " | Avg COMBO Service Time = " << averageComboTime
-                       << " timesteps\n";
+            car* remoteCar = ownedCars.GetCarAt(i);
+            if (remoteCar->isRemoteRequest())
+                outputFile << 'C' << remoteCar->getCID() << ' '
+                           << remoteCar->getRemoteDistanceKm() << ' '
+                           << remoteCar->getRemoteWaitingTime() << ' '
+                           << remoteCar->getRemoteTravelTime() << ' '
+                           << remoteCar->getFT() << '\n';
         }
+        outputFile << "TW is RMOT waiting only; outbound travel is reported separately.\n";
+    }
+    else
+    {
+        // Normal input retains the original single statistics section and metrics.
+        double averageWait = totalCars > 0 ? static_cast<double>(totalWait) / totalCars : 0.0;
+        double averageService = totalCars > 0 ? static_cast<double>(totalService) / totalCars : 0.0;
+        double fsAverageWait = fsCount > 0 ? static_cast<double>(fsWait) / fsCount : 0.0;
+        double ssAverageWait = ssCount > 0 ? static_cast<double>(ssWait) / ssCount : 0.0;
 
-        if (remoteRequestCount > 0)
-        {
-            double averageRemoteWait =
-                static_cast<double>(remoteWaitingTotal) / remoteRequestCount;
-            double averageRemoteTravel =
-                static_cast<double>(remoteTravelTotal) / remoteRequestCount;
-            double rescueUtilization = Percent(
-                ownedRescueBays.GetTotalBusyTime(),
-                totalTime * ownedRescueBays.Count());
+        double mbUtilization = Percent(
+            ownedMechBays.GetTotalBusyTime(), totalTime * ownedMechBays.Count());
+        double wbUtilization = Percent(
+            ownedWashBays.GetTotalBusyTime(), totalTime * ownedWashBays.Count());
+        double ebUtilization = Percent(
+            ownedElecBays.GetTotalBusyTime(), totalTime * ownedElecBays.Count());
+        double dbUtilization = Percent(
+            ownedDiagBays.GetTotalBusyTime(), totalTime * ownedDiagBays.Count());
 
-            outputFile << "Remote Requests = " << remoteRequestCount
-                       << " | Completed = " << remoteCompletedCount
-                       << " | Avg RMOT Wait = " << averageRemoteWait
-                       << " timesteps | Avg Outbound Travel = "
-                       << averageRemoteTravel << " timesteps\n";
-            outputFile << "Rescue Bay Utilization = " << rescueUtilization << "%\n";
-            outputFile << "Remote Trips (CID Distance_KM RMOT_Wait Outbound_Travel FT):\n";
-            for (int i = 0; i < ownedCars.Count(); i++)
-            {
-                car* remoteCar = ownedCars.GetCarAt(i);
-                if (remoteCar->isRemoteRequest())
-                    outputFile << 'C' << remoteCar->getCID() << ' '
-                               << remoteCar->getRemoteDistanceKm() << ' '
-                               << remoteCar->getRemoteWaitingTime() << ' '
-                               << remoteCar->getRemoteTravelTime() << ' '
-                               << remoteCar->getFT() << '\n';
-            }
-            outputFile << "Remote TW includes RMOT waiting only; outbound travel is reported separately.\n";
-        }
+        outputFile << "\n------------------------ Statistics ------------------------\n";
+        outputFile << "Total Simulation Time = " << timestep << " | Total Cars = " << totalCars << '\n';
+        outputFile << "Avg Waiting Time (TW) = " << averageWait
+                   << " timesteps | Avg Service Time (TS) = "
+                   << averageService << " timesteps\n";
+
+        if (averageService > 0)
+            outputFile << "Average Wait-to-Service Ratio: "
+                       << Percent(averageWait, averageService)
+                       << "%   (Avg wait/Avg service)\n";
+        else
+            outputFile << "Average Wait-to-Service Ratio: N/A   (Avg wait/Avg service)\n";
+
+        outputFile << "Bay Utilization: MB = " << mbUtilization
+                   << "%, WB = " << wbUtilization << "%, EB = "
+                   << ebUtilization << "%, DB = " << dbUtilization << "%\n";
+        outputFile << "Cancellation Rate = " << Percent(cancelledCars.Count(), totalCars)
+                   << "% | Rescheduling Rate = "
+                   << Percent(rescheduledCount, totalCars) << "%\n";
+
+        if (fsCount > 0)
+            outputFile << "Flexible Sequence (FS) Average WT: "
+                       << fsAverageWait << " timesteps\n";
+        else
+            outputFile << "Flexible Sequence (FS) Average WT: N/A\n";
+
+        if (ssCount > 0)
+            outputFile << "Strict Sequence (SS) Average WT: "
+                       << ssAverageWait << " timesteps\n";
+        else
+            outputFile << "Strict Sequence (SS) Average WT: N/A\n";
+
+        if (fsCount > 0 && ssCount > 0 && ssAverageWait > 0)
+            outputFile << "=> " << Percent(ssAverageWait - fsAverageWait, ssAverageWait)
+                       << "% latency reduction via FS\n";
+        else
+            outputFile << "=> latency reduction via FS: N/A\n";
     }
 
     return outputFile.good();

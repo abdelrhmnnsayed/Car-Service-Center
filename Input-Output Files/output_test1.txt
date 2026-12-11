@@ -109,7 +109,3 @@ Cancellation Rate = 26.0% | Rescheduling Rate = 8.0%
 Flexible Sequence (FS) Average WT: 33.4 timesteps
 Strict Sequence (SS) Average WT: 37.4 timesteps
 => 10.7% latency reduction via FS
-
----------------------- Feature Statistics --------------------
-VIP Cars = 10 | VIP cars use queue-wait priority within each stage
-COMBO Requests = 6 | Completed = 5 | Avg COMBO Service Time = 3.0 timesteps
