@@ -411,8 +411,8 @@ bool Center::WriteOutputFile(const char* filename) const
 
         if (averageService > 0)
             outputFile << "Average Wait-to-Service Ratio: "
-                       << Percent(averageWait, averageService)
-                       << "%   (Avg wait/Avg service)\n";
+                       << averageWait / averageService
+                       << "x   (Avg wait/Avg service)\n";
         else
             outputFile << "Average Wait-to-Service Ratio: N/A   (Avg wait/Avg service)\n";
 

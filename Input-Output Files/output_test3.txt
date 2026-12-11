@@ -203,7 +203,7 @@ FT CID PT VT TW TS State
 ------------------------ Statistics ------------------------
 Total Simulation Time = 272 | Total Cars = 200
 Avg Waiting Time (TW) = 77.8 timesteps | Avg Service Time (TS) = 8.0 timesteps
-Average Wait-to-Service Ratio: 969.1%   (Avg wait/Avg service)
+Average Wait-to-Service Ratio: 9.7x   (Avg wait/Avg service)
 Bay Utilization: MB = 47.1%, WB = 32.6%, EB = 70.5%, DB = 71.0%
 Cancellation Rate = 9.0% | Rescheduling Rate = 23.5%
 Flexible Sequence (FS) Average WT: 81.8 timesteps
