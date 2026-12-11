@@ -58,9 +58,12 @@ TEST 6 - Cancellation and rescheduling illustration
   Input: input_test6.txt
   Output: output_test6.txt
   This is the required cancellation/rescheduling example. It has 350 cars,
-  cancellation probability 20%, rescheduling probability 30%, and early, on-time,
-  and late arrivals. The matching sample output contains both cancelled cars
-  (State C) and non-zero cancellation and rescheduling rates.
+  cancellation probability 50%, and rescheduling probability 35%. It includes
+  206 early cars (VT < PT), 72 on-time cars, and 72 late cars. The large early
+  group waits before its appointment, giving the rescheduling process many
+  eligible cars. Cancellation and rescheduling probabilities apply when their
+  respective events are eligible, so the resulting rates in the sample output
+  need not equal the configured probabilities.
 
 
 ----------------------------------------------------------------------------------------------
