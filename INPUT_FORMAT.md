@@ -65,7 +65,7 @@ bay reaches it; that bay stays occupied for the equal-duration return trip.
 Example:
 
 ```text
-REMOTE
+Rescue
 2
 10 20
 3
