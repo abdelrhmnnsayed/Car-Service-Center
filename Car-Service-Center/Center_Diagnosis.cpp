@@ -37,6 +37,7 @@ void Center::FinishDiagnosis()
         bay->releaseCar(timestep);
         currentCar->setDiagBay(nullptr);
         freeDiagnosisBays.enqueue(bay);
+        currentCar->addServiceTime(currentCar->getDD());  // Diagnosis time is not waiting time.
 
         // The diagnosis tells what the car needs. This is done BEFORE the cancellation
         // check: a car that cancels because it cannot afford the services has already been

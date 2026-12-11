@@ -36,7 +36,7 @@ private:
 
     // Statistics
     int endTime;            // finish time (FNSH) or cancel time (CNCL)
-    int totalServiceTime;   // TS: time spent inside service bays
+    int totalServiceTime;   // TS: time spent inside diagnosis and repair bays
     int remoteWaitingTime;
     int remoteTravelTime;
 
