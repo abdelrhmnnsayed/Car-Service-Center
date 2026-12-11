@@ -43,11 +43,11 @@ car using the original four-field record.
 
 ## Remote rescue simulation
 
-Remote rescue runs separately from the regular car center. Put `REMOTE` as the
+Remote rescue runs separately from the regular car center. Put `Rescue` as the
 first token in the selected input file:
 
 ```text
-REMOTE
+Rescue
 RESCUE_BAY_COUNT
 SPEED_1 SPEED_2 ... SPEED_N
 REQUEST_COUNT

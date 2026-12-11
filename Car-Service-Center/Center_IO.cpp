@@ -40,7 +40,7 @@ bool Center::LoadInputFile(const char* filename)
         return false;
     }
 
-    if (std::strcmp(firstToken, "REMOTE") == 0)
+    if (std::strcmp(firstToken, "Rescue") == 0)
     {
         int rescueBayCount;
         if (!(inputFile >> rescueBayCount) ||
@@ -123,7 +123,7 @@ bool Center::LoadInputFile(const char* filename)
         diagnosisCount < 0 || diagnosisCount > MAX_INPUT_CARS)
     {
         std::cerr << "Error: input must start with the regular configuration "
-                     "or the REMOTE header.\n";
+                     "or the Rescue header.\n";
         return false;
     }
 
