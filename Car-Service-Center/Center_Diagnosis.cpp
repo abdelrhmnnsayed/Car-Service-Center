@@ -64,6 +64,14 @@ void Center::GenerateServices(car* currentCar)
     if (currentCar == nullptr)
         return;
 
+    if (Pcombo > 0 && !ownedMechBays.isEmpty() && !ownedElecBays.isEmpty() &&
+        (rand() % 100) < Pcombo)
+    {
+        int duration = comboMinDur + rand() % (comboMaxDur - comboMinDur + 1);
+        currentCar->setCombo(duration);
+        return;
+    }
+
     const int MIN_SERVICES = 1;
     const int MAX_SERVICES = 3;
     const int MIN_DURATION = 1;
@@ -108,6 +116,15 @@ void Center::MoveToNextWaitList(car* currentCar)
 
     currentCar->setStatus(car::WAIT);
 
+    if (currentCar->isCombo())
+    {
+        if (currentCar->isVIP())
+            vipWaitingCombo.enqueue(currentCar, currentCar->getVIPPriority());
+        else
+            waitingCombo.enqueue(currentCar);
+        return;
+    }
+
     Service* nextService = nullptr;
     if (!currentCar->getNextService(nextService) || nextService == nullptr)
     {
@@ -128,6 +145,8 @@ void Center::MoveToNextWaitList(car* currentCar)
         if (currentCar->hasServiceOfType(Service::MECHANICAL))
         {
             int total = waitingMechanical.GetTotalServiceTime();
+            if (currentCar->isVIP())
+                total += vipWaitingMechanical.GetTotalServiceTime();
             if (!found || total < smallestTotal)
             {
                 found = true;
@@ -140,6 +159,8 @@ void Center::MoveToNextWaitList(car* currentCar)
         if (currentCar->hasServiceOfType(Service::ELECTRICAL))
         {
             int total = waitingElectrical.GetTotalServiceTime();
+            if (currentCar->isVIP())
+                total += vipWaitingElectrical.GetTotalServiceTime();
             if (!found || total < smallestTotal)
             {
                 found = true;
@@ -152,6 +173,8 @@ void Center::MoveToNextWaitList(car* currentCar)
         if (currentCar->hasServiceOfType(Service::WASH))
         {
             int total = waitingWash.GetTotalServiceTime();
+            if (currentCar->isVIP())
+                total += vipWaitingWash.GetTotalServiceTime();
             if (!found || total < smallestTotal)
             {
                 found = true;
@@ -162,6 +185,18 @@ void Center::MoveToNextWaitList(car* currentCar)
 
         // The chosen service becomes the car's next one (the others keep their order).
         currentCar->moveServiceToFront(chosenType);
+    }
+
+    if (currentCar->isVIP())
+    {
+        int vipPriority = currentCar->getVIPPriority();
+        if (chosenType == Service::MECHANICAL)
+            vipWaitingMechanical.enqueue(currentCar, vipPriority);
+        else if (chosenType == Service::ELECTRICAL)
+            vipWaitingElectrical.enqueue(currentCar, vipPriority);
+        else
+            vipWaitingWash.enqueue(currentCar, vipPriority);
+        return;
     }
 
     // The car joins the back of the list of the chosen type (first come, first served).

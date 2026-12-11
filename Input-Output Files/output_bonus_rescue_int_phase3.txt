@@ -1,0 +1,20 @@
+FT CID PT VT TW TS State
+25 C904 2 2 9 14 F
+23 C901 0 0 11 12 F
+19 C903 0 0 9 10 F
+12 C902 0 0 7 5 F
+10 C301 0 0 4 6 F
+5 C302 1 1 2 2 F
+
+------------------------ Statistics ------------------------
+Total Simulation Time = 25 | Total Cars = 6
+Avg Waiting Time (TW) = 7.0 timesteps | Avg Service Time (TS) = 8.2 timesteps
+Average Wait-to-Service Ratio: 85.7%   (Avg wait/Avg service)
+Bay Utilization: MB = 18.0%, WB = 40.0%, EB = 24.0%, DB = 26.0%
+Cancellation Rate = 0.0% | Rescheduling Rate = 0.0%
+Flexible Sequence (FS) Average WT: 6.5 timesteps
+Strict Sequence (SS) Average WT: 7.2 timesteps
+=> 10.3% latency reduction via FS
+
+--- Rescue Unit Statistics ---
+Remote Cars = 4 | Avg Remote Wait = 1.2 timesteps | Avg Travel Time = 1.8 timesteps | RB Utilization = 14.0%

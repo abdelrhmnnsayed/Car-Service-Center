@@ -1,0 +1,45 @@
+FT CID PT VT TW TS State
+64 C418 10 10 44 10 F
+61 C412 2 5 45 11 F
+58 C915 6 6 41 11 F
+58 C413 6 6 40 12 F
+50 C416 8 8 38 4 F
+49 C417 9 9 37 3 F
+45 C411 5 5 37 3 F
+45 C913 2 2 39 4 F
+42 C414 6 6 18 18 F
+41 C409 4 4 33 4 F
+40 C911 0 0 36 4 F
+36 C408 3 3 29 4 F
+33 C420 12 12 20 1 F
+31 C912 1 1 26 4 F
+26 C407 3 3 14 9 F
+26 C402 1 0 21 5 F
+25 C914 4 4 21 0 C
+23 C415 7 7 7 9 F
+20 C419 11 11 3 6 F
+13 C410 10 4 8 1 F
+12 C406 8 2 7 3 F
+11 C404 1 1 4 6 F
+10 C405 2 2 8 0 C
+8 C401 0 0 3 5 F
+8 C403 5 1 2 5 F
+
+------------------------ Statistics ------------------------
+Total Simulation Time = 64 | Total Cars = 25
+Avg Waiting Time (TW) = 23.2 timesteps | Avg Service Time (TS) = 5.7 timesteps
+Average Wait-to-Service Ratio: 409.2%   (Avg wait/Avg service)
+Bay Utilization: MB = 65.6%, WB = 18.8%, EB = 63.3%, DB = 32.8%
+Cancellation Rate = 8.0% | Rescheduling Rate = 0.0%
+Flexible Sequence (FS) Average WT: 23.8 timesteps
+Strict Sequence (SS) Average WT: 21.2 timesteps
+=> -11.8% latency reduction via FS
+
+--- VIP Statistics ---
+VIP Cars = 5 | VIP Avg WT = 5.4 timesteps | Normal Avg WT = 27.7 timesteps
+
+--- COMBO Statistics ---
+COMBO Cars = 13 | COMBO Avg TS = 3.8 timesteps | COMBO Avg WT = 24.3 timesteps
+
+--- Rescue Unit Statistics ---
+Remote Cars = 5 | Avg Remote Wait = 0.2 timesteps | Avg Travel Time = 2.0 timesteps | RB Utilization = 7.8%

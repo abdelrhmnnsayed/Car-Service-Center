@@ -53,6 +53,17 @@ public:
         return count;
     }
 
+    // True if at least one non-remote car is still waiting in IDLE.
+    bool HasNormalCar() const
+    {
+        for (Node<car*>* p = frontPtr; p != nullptr; p = p->getNext())
+        {
+            if (!p->getItem()->isRemote())
+                return true;
+        }
+        return false;
+    }
+
     // Prints only the first 15 cars: "512 cars: [C43, 90, 82] ..."
     void Print() const
     {

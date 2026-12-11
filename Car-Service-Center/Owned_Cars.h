@@ -21,12 +21,18 @@ public:
     // True if a car with this ID already exists (used to reject duplicate IDs in the input file).
     bool Contains(int cid) const
     {
+        return FindByCID(cid) != nullptr;
+    }
+
+    // Returns the car pointer with the given CID, or nullptr if not found.
+    car* FindByCID(int cid) const
+    {
         for (Node<car*>* p = frontPtr; p != nullptr; p = p->getNext())
         {
             if (p->getItem()->getCID() == cid)
-                return true;
+                return p->getItem();
         }
-        return false;
+        return nullptr;
     }
 
     // "100 cars"

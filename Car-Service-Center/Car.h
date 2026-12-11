@@ -9,11 +9,12 @@ class DiagBay;
 class MechBay;
 class ElecBay;
 class WashBay;
+class RescueBay;
 
 class car
 {
 public:
-    enum CarStatus { IDLE, ERLY, LATE, REDY, DIAG, WAIT, SERV, CNCL, FNSH };
+    enum CarStatus { IDLE, ERLY, LATE, REDY, DIAG, WAIT, SERV, CNCL, FNSH, RMOT };
     enum SequenceType { SS, FS };
 
 private:
@@ -36,11 +37,22 @@ private:
     // Required services (a list of pointers; services are never copied)
     LinkedQueue<Service*> services;
 
-    // Bay currently used by the car (only one of them is non-null at a time)
+    // Bay currently used by the car (only one of them is non-null at a time, except COMBO)
     DiagBay* diagBay;
     MechBay* mechBay;
     ElecBay* elecBay;
     WashBay* washBay;
+    RescueBay* rescueBay;
+
+    // Bonus data
+    bool vip;
+    int vipLevel;
+    bool combo;
+    int comboDuration;
+    bool remote;
+    double rescueDistance;
+    int rescueWaitTime;
+    int rescueTravelTime;
 
     car(const car&) = delete;     // cars are shared by pointer, never copied
     car& operator=(const car&) = delete;
@@ -65,6 +77,16 @@ public:
         mechBay = nullptr;
         elecBay = nullptr;
         washBay = nullptr;
+        rescueBay = nullptr;
+
+        vip = false;
+        vipLevel = 0;
+        combo = false;
+        comboDuration = 0;
+        remote = false;
+        rescueDistance = 0.0;
+        rescueWaitTime = 0;
+        rescueTravelTime = 0;
     }
 
     ~car()
@@ -120,6 +142,38 @@ public:
     void setElecBay(ElecBay* bay) { elecBay = bay; }
     WashBay* getWashBay() const { return washBay; }
     void setWashBay(WashBay* bay) { washBay = bay; }
+    RescueBay* getRescueBay() const { return rescueBay; }
+    void setRescueBay(RescueBay* bay) { rescueBay = bay; }
+
+    // Bonus accessors
+    bool isVIP() const { return vip; }
+    int getVIPLevel() const { return vipLevel; }
+    void setVIP(int level)
+    {
+        vip = true;
+        vipLevel = level;
+    }
+    int getVIPPriority() const { return vipLevel * 100000 - VT; }
+
+    bool isCombo() const { return combo; }
+    int getComboDuration() const { return comboDuration; }
+    void setCombo(int duration)
+    {
+        combo = true;
+        comboDuration = duration;
+    }
+
+    bool isRemote() const { return remote; }
+    double getRescueDistance() const { return rescueDistance; }
+    void setRemote(double distance)
+    {
+        remote = true;
+        rescueDistance = distance;
+    }
+    int getRescueWaitTime() const { return rescueWaitTime; }
+    void setRescueWaitTime(int waitTime) { rescueWaitTime = waitTime; }
+    int getRescueTravelTime() const { return rescueTravelTime; }
+    void setRescueTravelTime(int travelTime) { rescueTravelTime = travelTime; }
 
     // Services
     void addService(Service::ServiceType type, int duration)
@@ -133,6 +187,9 @@ public:
     // Duration of the service the car is currently waiting for (0 if none left).
     int getNextServiceDuration()
     {
+        if (combo)
+            return comboDuration;
+
         Service* next = nullptr;
         if (services.peek(next) && next != nullptr)
             return next->getDuration();

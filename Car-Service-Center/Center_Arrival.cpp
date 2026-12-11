@@ -29,6 +29,20 @@ void Center::MoveArrivedCars()
     {
         idleCars.dequeue(currentCar);
 
+        if (currentCar->isRemote())
+        {
+            currentCar->setStatus(car::RMOT);
+            rmotCars.enqueue(currentCar);
+            continue;
+        }
+
+        if (currentCar->isVIP())
+        {
+            currentCar->setStatus(car::REDY);
+            vipReadyCars.enqueue(currentCar, currentCar->getVIPPriority());
+            continue;
+        }
+
         if (currentCar->getVT() < currentCar->getPT())
         {
             // Priority -PT: the priority queue serves the largest priority first,
@@ -75,8 +89,8 @@ void Center::MoveEarlyToReady()
         readyCars.enqueue(currentCar);
     }
 
-    // Step 2: the exception, only when REDY is empty and nobody arrived on time.
-    if (readyCars.isEmpty() && onTimeCarsThisTimestep == 0)
+    // Step 2: the exception, only when REDY and VIP REDY are empty and nobody arrived on time.
+    if (readyCars.isEmpty() && vipReadyCars.isEmpty() && onTimeCarsThisTimestep == 0)
     {
         for (int i = 0; i < MAX_EARLY_IN_EXCEPTION; i++)
         {
@@ -118,7 +132,7 @@ void Center::HandleLateCancellation()
 // services). Returns true if it cancelled, so the caller stops routing it to a waiting list.
 bool Center::CancelAfterDiagnosis(car* currentCar)
 {
-    if (currentCar == nullptr)
+    if (currentCar == nullptr || currentCar->isVIP())
         return false;
 
     if (rand() % 100 >= Pcancel)
@@ -159,7 +173,7 @@ void Center::MoveLateToReady()
 
     onTimeCarsSinceLateRelease += onTimeCarsThisTimestep;
 
-    bool noOnTimeCarCanArrive = idleCars.isEmpty() && earlyCars.isEmpty();
+    bool noOnTimeCarCanArrive = !idleCars.HasNormalCar() && earlyCars.isEmpty();
 
     int movedCars = 0;
     car* currentCar = nullptr;
@@ -194,6 +208,22 @@ void Center::MoveLateToReady()
 // look at the front car.
 void Center::AssignReadyToDiagnosis()
 {
+    while (!freeDiagnosisBays.isEmpty() && !vipReadyCars.isEmpty())
+    {
+        DiagBay* bay = nullptr;
+        car* currentCar = nullptr;
+        int vipPriority = 0;
+
+        freeDiagnosisBays.dequeue(bay);
+        vipReadyCars.dequeue(currentCar, vipPriority);
+
+        bay->assignCar(currentCar, timestep);
+        currentCar->setDiagBay(bay);
+        currentCar->setStatus(car::DIAG);
+
+        diagnosisCars.enqueue(currentCar, -(timestep + currentCar->getDD()));
+    }
+
     while (!freeDiagnosisBays.isEmpty() && !readyCars.isEmpty())
     {
         DiagBay* bay = nullptr;

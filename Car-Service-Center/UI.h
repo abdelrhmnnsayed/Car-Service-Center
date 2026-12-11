@@ -17,6 +17,9 @@
 #include "InServ_List.h"
 #include "Cancelled_List.h"
 #include "Finished_List.h"
+#include "Bonus_Lists.h"
+#include "RescueBay.h"
+#include "Free_List.h"
 
 // All console input/output. It only calls the Print() of each list;
 // it never reads or writes files.
@@ -108,17 +111,29 @@ public:
         const ERLY_List& early,
         const LATE_List& late,
         const REDY_List& ready,
+        const VIP_REDY_List& vipReady,
         const Free_DU_List& freeDiagnosisBays,
         const DIAG_List& diagnosis,
         const WAIT_MU& waitingMechanical,
         const WAIT_EU& waitingElectrical,
         const WAIT_WU& waitingWash,
+        const WAIT_List& waitingCombo,
+        const VIP_WAIT_List& vipWaitingMechanical,
+        const VIP_WAIT_List& vipWaitingElectrical,
+        const VIP_WAIT_List& vipWaitingWash,
+        const VIP_WAIT_List& vipWaitingCombo,
         const Free_MU_List& freeMechanicalBays,
         const Free_EU_List& freeElectricalBays,
         const Free_WU_List& freeWashBays,
         const InServ_List& inService,
+        const RMOT_List& rmotCars,
+        const Free_List<RescueBay>& freeRescueBays,
+        const RESC_TRVL_List& travellingRescueCars,
         const Cancelled_List& cancelled,
         const Finished_List& finished,
+        bool showVip,
+        bool showCombo,
+        bool showRescue,
         int timestep) const
     {
         std::cout << "\nCurrent Timestep: " << timestep << "\n";
@@ -130,6 +145,8 @@ public:
         early.Print();
         late.Print();
         ready.Print();
+        if (showVip)
+            vipReady.Print();
 
         std::cout << "\n------------ Free Diagnosis Bays IDs ------------\n";
         freeDiagnosisBays.Print();
@@ -141,6 +158,16 @@ public:
         waitingMechanical.Print();
         waitingElectrical.Print();
         waitingWash.Print();
+        if (showCombo)
+            waitingCombo.Print();
+        if (showVip)
+        {
+            vipWaitingMechanical.Print();
+            vipWaitingElectrical.Print();
+            vipWaitingWash.Print();
+            if (showCombo)
+                vipWaitingCombo.Print();
+        }
 
         std::cout << "\n------------ Free Bays IDs ------------\n";
         freeMechanicalBays.Print();
@@ -149,6 +176,14 @@ public:
 
         std::cout << "\n=============== In-Service Cars [CarID, Bay ID] ===============\n";
         inService.Print();
+
+        if (showRescue)
+        {
+            std::cout << "\n=============== Rescue Unit [RMOT / Free RB / Travelling] ===============\n";
+            rmotCars.Print();
+            freeRescueBays.Print();
+            travellingRescueCars.Print();
+        }
 
         std::cout << "\n=============== CNCL Cars [CarID, CancelTime] ===============\n";
         cancelled.Print();

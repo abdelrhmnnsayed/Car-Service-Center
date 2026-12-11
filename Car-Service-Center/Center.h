@@ -22,6 +22,8 @@
 #include "WashBay.h"
 #include "Owned_Bays.h"
 #include "Owned_Cars.h"
+#include "RescueBay.h"
+#include "Bonus_Lists.h"
 #include "UI.h"
 
 // The "maestro": owns every car, bay and list, and runs the simulation.
@@ -42,12 +44,23 @@ private:
     WAIT_MU waitingMechanical;
     WAIT_EU waitingElectrical;
     WAIT_WU waitingWash;
+    WAIT_List waitingCombo;
+
+    // Bonus lists
+    VIP_REDY_List vipReadyCars;
+    VIP_WAIT_List vipWaitingMechanical;
+    VIP_WAIT_List vipWaitingElectrical;
+    VIP_WAIT_List vipWaitingWash;
+    VIP_WAIT_List vipWaitingCombo;
+    RMOT_List rmotCars;
+    RESC_TRVL_List travellingRescueCars;
 
     // Free bays
     Free_DU_List freeDiagnosisBays;
     Free_MU_List freeMechanicalBays;
     Free_EU_List freeElectricalBays;
     Free_WU_List freeWashBays;
+    Free_List<RescueBay> freeRescueBays;
 
     // Ownership: every car / bay is created once here and deleted once in ~Center.
     // All other lists only hold pointers to them.
@@ -56,6 +69,7 @@ private:
     Owned_Bays<MechBay> ownedMechBays;
     Owned_Bays<ElecBay> ownedElecBays;
     Owned_Bays<WashBay> ownedWashBays;
+    Owned_Bays<RescueBay> ownedRescueBays;
 
     int totalCars;
     int terminalCars;
@@ -67,6 +81,14 @@ private:
     int Pcancel;
     int Presc;
     int M;
+
+    // Bonus configuration
+    int Pcombo;
+    int comboMinDur;
+    int comboMaxDur;
+    bool bonusVipEnabled;
+    bool bonusComboEnabled;
+    bool bonusRescueEnabled;
 
     // ---- Stages of one timestep, in the order Simulate calls them (see the plan).
     // Arrivals (Center_Arrival.cpp, Salma)
@@ -89,6 +111,10 @@ private:
     void AssignWaitingToBays();
     void FinishService();
     void ReleaseServiceBay(car* currentCar);
+
+    // Rescue unit (Center.cpp)
+    void FinishRescueTravel();
+    void AssignRescueBays();
 
     // Shared helpers (Center.cpp)
     void CancelCar(car* currentCar);

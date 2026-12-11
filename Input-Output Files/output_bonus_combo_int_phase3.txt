@@ -1,0 +1,22 @@
+FT CID PT VT TW TS State
+35 C204 0 0 33 2 F
+32 C201 0 0 26 6 F
+25 C208 2 2 19 4 F
+20 C207 2 2 12 6 F
+13 C206 1 1 6 6 F
+10 C205 1 1 5 4 F
+9 C203 0 0 4 5 F
+6 C202 0 0 2 4 F
+
+------------------------ Statistics ------------------------
+Total Simulation Time = 35 | Total Cars = 8
+Avg Waiting Time (TW) = 13.4 timesteps | Avg Service Time (TS) = 4.6 timesteps
+Average Wait-to-Service Ratio: 289.2%   (Avg wait/Avg service)
+Bay Utilization: MB = 80.0%, WB = 17.1%, EB = 57.1%, DB = 11.4%
+Cancellation Rate = 0.0% | Rescheduling Rate = 0.0%
+Flexible Sequence (FS) Average WT: 4.0 timesteps
+Strict Sequence (SS) Average WT: 21.3 timesteps
+=> 81.2% latency reduction via FS
+
+--- COMBO Statistics ---
+COMBO Cars = 4 | COMBO Avg TS = 5.0 timesteps | COMBO Avg WT = 9.8 timesteps

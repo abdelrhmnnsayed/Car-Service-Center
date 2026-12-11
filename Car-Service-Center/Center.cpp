@@ -1,7 +1,14 @@
+#include <cmath>
 #include <cstdlib>
 #include "Center.h"
 
 Center::Center()
+    : waitingCombo("COMBO"),
+      vipWaitingMechanical("VIP MB"),
+      vipWaitingElectrical("VIP EB"),
+      vipWaitingWash("VIP WB"),
+      vipWaitingCombo("VIP COMBO"),
+      freeRescueBays("RB free", 'R')
 {
     totalCars = 0;
     terminalCars = 0;
@@ -13,6 +20,13 @@ Center::Center()
     Pcancel = 0;
     Presc = 0;
     M = 0;
+
+    Pcombo = 0;
+    comboMinDur = 0;
+    comboMaxDur = 0;
+    bonusVipEnabled = false;
+    bonusComboEnabled = false;
+    bonusRescueEnabled = false;
 }
 
 Center::~Center()
@@ -37,6 +51,10 @@ Center::~Center()
     WashBay* washBay = nullptr;
     while (ownedWashBays.dequeue(washBay))
         delete washBay;
+
+    RescueBay* rescueBay = nullptr;
+    while (ownedRescueBays.dequeue(rescueBay))
+        delete rescueBay;
 }
 
 // ---------------------------------------------------------------- helpers
@@ -61,11 +79,15 @@ void Center::FinishCar(car* currentCar)
 
 void Center::PrintState(const UI& ui) const
 {
-    ui.PrintTimestep(idleCars, earlyCars, lateCars, readyCars,
+    ui.PrintTimestep(idleCars, earlyCars, lateCars, readyCars, vipReadyCars,
                      freeDiagnosisBays, diagnosisCars,
-                     waitingMechanical, waitingElectrical, waitingWash,
+                     waitingMechanical, waitingElectrical, waitingWash, waitingCombo,
+                     vipWaitingMechanical, vipWaitingElectrical, vipWaitingWash, vipWaitingCombo,
                      freeMechanicalBays, freeElectricalBays, freeWashBays,
-                     inServiceCars, cancelledCars, finishedCars, timestep);
+                     inServiceCars, rmotCars, freeRescueBays, travellingRescueCars,
+                     cancelledCars, finishedCars,
+                     bonusVipEnabled, bonusComboEnabled, bonusRescueEnabled,
+                     timestep);
 }
 
 void Center::HandleEarlyRescheduling()
@@ -96,6 +118,59 @@ void Center::HandleEarlyRescheduling()
     idleCars.InsertCar(currentCar);
 }
 
+void Center::FinishRescueTravel()
+{
+    while (!travellingRescueCars.isEmpty())
+    {
+        car* currentCar = nullptr;
+        int arrivalPriority = 0;
+
+        travellingRescueCars.peek(currentCar, arrivalPriority);
+
+        if (arrivalPriority < -timestep)
+            break;
+
+        travellingRescueCars.dequeue(currentCar, arrivalPriority);
+
+        RescueBay* bay = currentCar->getRescueBay();
+        if (bay != nullptr)
+        {
+            bay->clearAssignedCar();
+            currentCar->setRescueBay(nullptr);
+            freeRescueBays.enqueue(bay);
+        }
+
+        // Remote cars are not VIP and enter the normal REDY list after rescue.
+        currentCar->setStatus(car::REDY);
+        readyCars.enqueue(currentCar);
+    }
+}
+
+void Center::AssignRescueBays()
+{
+    while (!freeRescueBays.isEmpty() && !rmotCars.isEmpty())
+    {
+        RescueBay* bay = nullptr;
+        car* currentCar = nullptr;
+
+        freeRescueBays.dequeue(bay);
+        rmotCars.dequeue(currentCar);
+
+        int travelTime = static_cast<int>(std::ceil(currentCar->getRescueDistance() / bay->getSpeed()));
+        if (travelTime < 1)
+            travelTime = 1;
+
+        bay->assignCar(currentCar, timestep);
+        bay->addBusyTime(travelTime);
+        currentCar->setRescueBay(bay);
+        currentCar->setRescueWaitTime(timestep - currentCar->getVT());
+        currentCar->setRescueTravelTime(travelTime);
+        currentCar->setStatus(car::RMOT);
+
+        travellingRescueCars.enqueue(currentCar, -(timestep + travelTime));
+    }
+}
+
 void Center::Simulate(UI& ui, bool interactive)
 {
     bool pause = interactive;
@@ -109,6 +184,8 @@ void Center::Simulate(UI& ui, bool interactive)
 
         // The stages of one timestep, in the order of the plan.
         MoveArrivedCars();
+        FinishRescueTravel();
+        AssignRescueBays();
         MoveEarlyToReady();
         HandleLateCancellation();
         HandleEarlyRescheduling();

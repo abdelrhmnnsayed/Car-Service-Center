@@ -1,3 +1,4 @@
+#include <cstring>
 #include <fstream>
 #include <iostream>
 #include <iomanip>
@@ -123,6 +124,155 @@ bool Center::LoadInputFile(const char* filename)
         totalCars++;
     }
 
+    // Optional BONUS section after normal car records.
+    char keyword[32];
+    if (inputFile >> std::setw(32) >> keyword)
+    {
+        if (std::strcmp(keyword, "BONUS") != 0)
+        {
+            std::cerr << "Error: unexpected token after car list (expected BONUS).\n";
+            return false;
+        }
+
+        bool hasRemoteCars = false;
+
+        while (inputFile >> std::setw(32) >> keyword)
+        {
+            if (std::strcmp(keyword, "COMBO") == 0)
+            {
+                int prob, minDur, maxDur;
+                if (!(inputFile >> prob >> minDur >> maxDur))
+                {
+                    std::cerr << "Error: invalid or incomplete COMBO configuration.\n";
+                    return false;
+                }
+                if (prob < 0 || prob > 100 || minDur < 1 || maxDur < minDur)
+                {
+                    std::cerr << "Error: COMBO configuration contains an out-of-range value.\n";
+                    return false;
+                }
+
+                Pcombo = prob;
+                comboMinDur = minDur;
+                comboMaxDur = maxDur;
+                bonusComboEnabled = true;
+            }
+            else if (std::strcmp(keyword, "VIP") == 0)
+            {
+                int vipCount;
+                if (!(inputFile >> vipCount) || vipCount < 0)
+                {
+                    std::cerr << "Error: invalid VIP count.\n";
+                    return false;
+                }
+
+                bonusVipEnabled = true;
+                for (int i = 0; i < vipCount; i++)
+                {
+                    int cid, level;
+                    if (!(inputFile >> cid >> level))
+                    {
+                        std::cerr << "Error: invalid or incomplete VIP entry.\n";
+                        return false;
+                    }
+                    if (level < 1)
+                    {
+                        std::cerr << "Error: VIP level must be at least 1.\n";
+                        return false;
+                    }
+
+                    car* target = ownedCars.FindByCID(cid);
+                    if (target == nullptr || target->isRemote() || target->isVIP())
+                    {
+                        std::cerr << "Error: invalid, remote, or duplicate VIP car ID.\n";
+                        return false;
+                    }
+                    target->setVIP(level);
+                }
+            }
+            else if (std::strcmp(keyword, "RESCUE") == 0)
+            {
+                int rescueCount;
+                if (!(inputFile >> rescueCount) || rescueCount < 0)
+                {
+                    std::cerr << "Error: invalid RESCUE bay count.\n";
+                    return false;
+                }
+
+                bonusRescueEnabled = true;
+                int startId = ownedRescueBays.Count() + 1;
+                for (int i = 0; i < rescueCount; i++)
+                {
+                    double speed;
+                    if (!(inputFile >> speed) || speed <= 0.0)
+                    {
+                        std::cerr << "Error: rescue bay speed must be positive.\n";
+                        return false;
+                    }
+
+                    RescueBay* rbay = new RescueBay(startId + i, speed);
+                    ownedRescueBays.enqueue(rbay);
+                    freeRescueBays.enqueue(rbay);
+                }
+            }
+            else if (std::strcmp(keyword, "REMOTE") == 0)
+            {
+                int remoteCount;
+                if (!(inputFile >> remoteCount) || remoteCount < 0)
+                {
+                    std::cerr << "Error: invalid REMOTE request count.\n";
+                    return false;
+                }
+                if (totalCars + remoteCount > MAX_INPUT_CARS)
+                {
+                    std::cerr << "Error: total cars exceeds stack capacity.\n";
+                    return false;
+                }
+
+                bonusRescueEnabled = true;
+                for (int i = 0; i < remoteCount; i++)
+                {
+                    int reqTime, cid, dd;
+                    double distance;
+                    if (!(inputFile >> reqTime >> cid >> distance >> dd))
+                    {
+                        std::cerr << "Error: invalid or incomplete REMOTE request.\n";
+                        return false;
+                    }
+                    if (reqTime < 0 || cid < 0 || distance < 0.0 || dd < 1)
+                    {
+                        std::cerr << "Error: REMOTE request contains an out-of-range value.\n";
+                        return false;
+                    }
+                    if (ownedCars.Contains(cid))
+                    {
+                        std::cerr << "Error: duplicate car ID in REMOTE request.\n";
+                        return false;
+                    }
+
+                    car* remoteCar = new car(cid, reqTime, reqTime, dd);
+                    remoteCar->setRemote(distance);
+                    remoteCar->setStatus(car::IDLE);
+                    ownedCars.enqueue(remoteCar);
+                    idleCars.InsertCar(remoteCar);
+                    totalCars++;
+                    hasRemoteCars = true;
+                }
+            }
+            else
+            {
+                std::cerr << "Error: unknown BONUS keyword.\n";
+                return false;
+            }
+        }
+
+        if (hasRemoteCars && ownedRescueBays.isEmpty())
+        {
+            std::cerr << "Error: remote requests require at least one rescue bay.\n";
+            return false;
+        }
+    }
+
     return true;
 }
 
@@ -154,6 +304,16 @@ bool Center::WriteOutputFile(const char* filename) const
     int fsCount = 0;
     int ssWait = 0;
     int ssCount = 0;
+    int vipWait = 0;
+    int vipCount = 0;
+    int normalWait = 0;
+    int normalCount = 0;
+    int comboWait = 0;
+    int comboService = 0;
+    int comboCount = 0;
+    int remoteWait = 0;
+    int remoteTravel = 0;
+    int remoteCount = 0;
 
     int finishedIndex = finishedCars.Count() - 1;
     int cancelledIndex = cancelledCars.Count() - 1;
@@ -198,6 +358,31 @@ bool Center::WriteOutputFile(const char* filename) const
 
         if (currentCar->isRescheduled())
             rescheduledCount++;
+
+        if (currentCar->isVIP())
+        {
+            vipWait += tw;
+            vipCount++;
+        }
+        else
+        {
+            normalWait += tw;
+            normalCount++;
+        }
+
+        if (currentCar->isCombo())
+        {
+            comboWait += tw;
+            comboService += ts;
+            comboCount++;
+        }
+
+        if (currentCar->isRemote())
+        {
+            remoteWait += currentCar->getRescueWaitTime();
+            remoteTravel += currentCar->getRescueTravelTime();
+            remoteCount++;
+        }
 
         // Only cars that finished diagnosis have an SS/FS type.
         if (currentCar->hasSequenceType())
@@ -263,6 +448,35 @@ bool Center::WriteOutputFile(const char* filename) const
                    << "% latency reduction via FS\n";
     else
         outputFile << "=> latency reduction via FS: N/A\n";
+
+    if (bonusVipEnabled)
+    {
+        double vipAvgWait = vipCount > 0 ? static_cast<double>(vipWait) / vipCount : 0.0;
+        double normalAvgWait = normalCount > 0 ? static_cast<double>(normalWait) / normalCount : 0.0;
+        outputFile << "\n--- VIP Statistics ---\n";
+        outputFile << "VIP Cars = " << vipCount << " | VIP Avg WT = " << vipAvgWait
+                   << " timesteps | Normal Avg WT = " << normalAvgWait << " timesteps\n";
+    }
+
+    if (bonusComboEnabled)
+    {
+        double comboAvgTS = comboCount > 0 ? static_cast<double>(comboService) / comboCount : 0.0;
+        double comboAvgWT = comboCount > 0 ? static_cast<double>(comboWait) / comboCount : 0.0;
+        outputFile << "\n--- COMBO Statistics ---\n";
+        outputFile << "COMBO Cars = " << comboCount << " | COMBO Avg TS = " << comboAvgTS
+                   << " timesteps | COMBO Avg WT = " << comboAvgWT << " timesteps\n";
+    }
+
+    if (bonusRescueEnabled)
+    {
+        double avgRemoteWait = remoteCount > 0 ? static_cast<double>(remoteWait) / remoteCount : 0.0;
+        double avgRemoteTravel = remoteCount > 0 ? static_cast<double>(remoteTravel) / remoteCount : 0.0;
+        double rbUtilization = Percent(ownedRescueBays.GetTotalBusyTime(), totalTime * ownedRescueBays.Count());
+        outputFile << "\n--- Rescue Unit Statistics ---\n";
+        outputFile << "Remote Cars = " << remoteCount << " | Avg Remote Wait = " << avgRemoteWait
+                   << " timesteps | Avg Travel Time = " << avgRemoteTravel
+                   << " timesteps | RB Utilization = " << rbUtilization << "%\n";
+    }
 
     return outputFile.good();
 }

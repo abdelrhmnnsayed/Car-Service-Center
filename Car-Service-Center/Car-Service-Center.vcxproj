@@ -157,6 +157,8 @@
     <ClInclude Include="WAIT_WU.h" />
     <ClInclude Include="DiagBay.h" />
     <ClInclude Include="Bay.h" />
+    <ClInclude Include="Bonus_Lists.h" />
+    <ClInclude Include="RescueBay.h" />
     <ClInclude Include="Owned_Bays.h" />
     <ClInclude Include="Owned_Cars.h" />
     <ClInclude Include="Free_List.h" />
