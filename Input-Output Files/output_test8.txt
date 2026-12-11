@@ -1,0 +1,23 @@
+FT CID PT VT TW TS State
+10 C2203 1 1 6 0 F
+5 C2202 1 1 2 0 F
+2 C2201 1 1 0 0 F
+
+------------------------ Statistics ------------------------
+Total Simulation Time = 13 | Total Cars = 3
+Avg Waiting Time (TW) = 2.7 timesteps | Avg Service Time (TS) = 0.0 timesteps
+Average Wait-to-Service Ratio: N/A   (Avg wait/Avg service)
+Bay Utilization: MB = 0.0%, WB = 0.0%, EB = 0.0%, DB = 0.0%
+Cancellation Rate = 0.0% | Rescheduling Rate = 0.0%
+Flexible Sequence (FS) Average WT: N/A
+Strict Sequence (SS) Average WT: N/A
+=> latency reduction via FS: N/A
+
+---------------------- Feature Statistics --------------------
+Remote Requests = 3 | Completed = 3 | Avg RMOT Wait = 2.7 timesteps | Avg Outbound Travel = 2.0 timesteps
+Rescue Bay Utilization = 92.3%
+Remote Trips (CID Distance_KM RMOT_Wait Outbound_Travel FT):
+C2201 10 0 1 2
+C2202 20 2 2 5
+C2203 30 6 3 10
+Remote TW includes RMOT waiting only; outbound travel is reported separately.

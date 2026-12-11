@@ -19,12 +19,12 @@ CAR_COUNT
 Each car is then one line:
 
 ```text
-VT CID PT DD [VIP COMBO]
+VT CID PT DD [VIP COMPO]
 ```
 
-The optional fields are integers `0` or `1`. `VIP` marks a priority customer;
-`COMBO` requests one synchronized mechanical/electrical repair. If omitted, both
-default to `0`, so the original input files continue to work unchanged.
+The optional fields are integers `0` or `1`, in this order. `VIP` marks a priority
+customer; `COMPO` requests one synchronized COMBO mechanical/electrical repair. If
+omitted, both default to `0`, so the original input files continue to work unchanged.
 
 Example:
 
