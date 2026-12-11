@@ -1,15 +1,16 @@
-CMP S103 - Car Service Center
 Test Case Description and File Formats
 
-The test set contains six regular-center tests and two focused feature tests.
-Each input_testN.txt has a matching output_testN.txt in "Input-Output Files".
+The test set contains six regular-center tests and 2 tests for the Mobile Service Van & the Rescue Unit 
+The Required 6 test files are: "input_testN.txt" has a matching "output_testN.txt" in "Input-Output Files". (N is from 1 to 6)
+
+
 The program has two input formats:
-  1. Regular car-center input. VIP and COMPO are optional per-car flags.
+  1. Regular car-center input. VIP and COMPO are optional per-car flags added to the original format
   2. Rescue-only input. The first word is exactly "Rescue".
 
 The six original regular-center tests (input_test1.txt through input_test6.txt)
 retain their original bay counts, probabilities, and car records. Each car record
-now has two trailing flags:
+now has two trailing flags, and that's an illustration for the input format:
   VIP COMPO
   0 0 = ordinary car
   1 0 = VIP car, ordinary repair services
@@ -25,30 +26,27 @@ When it is 1, the car receives one COMBO service after diagnosis. The service us
 one mechanical and one electrical bay at the same time. Its random duration uses
 the existing repair range (1 through 8 timesteps).
 
-TEST 1 - Large mixed regular workload
+TEST 1 - 100 Cars
   Input: input_test1.txt
   Output: output_test1.txt
-  Exercises the original large workload with VIP and COMPO cars mixed with
-  ordinary cars. Confirms the baseline statistics and new feature statistics
-  appear together.
 
-TEST 2 - High cancellation workload
+TEST 2 - High cancellation workload - 150 Cars
   Input: input_test2.txt
   Output: output_test2.txt
   Uses high cancellation probability and mixed arrival/appointment times. Checks
-  cancellation behavior while VIP and COMPO cars share the regular system.
+  cancellation behavior.
 
-TEST 3 - Early appointments and rescheduling pressure
+TEST 3 - Early appointments and rescheduling - 200 Cars
   Input: input_test3.txt
   Output: output_test3.txt
-  Includes many early/on-time/late arrivals and exercises the existing
-  rescheduling and appointment-release rules alongside VIP and COMPO cars.
+  Includes many early/on-time/late arrivals and tests the existing
+  rescheduling and appointment-release rules.
 
 TEST 4 - Constrained service capacity
   Input: input_test4.txt
   Output: output_test4.txt
-  Uses fewer repair bays and appointment conflicts. Exercises queue buildup,
-  VIP-first service assignment, and COMPO's simultaneous-bay requirement.
+  Uses fewer repair bays and appointment conflicts. Tests VIP-first service
+  assignment, and COMPO's simultaneous-bay requirement.
 
 TEST 5 - Wash-bay capacity pressure
   Input: input_test5.txt
@@ -62,24 +60,10 @@ TEST 6 - Cancellation and rescheduling illustration
   This is the required cancellation/rescheduling example. It has 350 cars,
   cancellation probability 20%, rescheduling probability 30%, and early, on-time,
   and late arrivals. The matching sample output contains both cancelled cars
-  (State C) and non-zero cancellation and rescheduling rates. It also includes
-  VIP and COMPO records, demonstrating that these features coexist with the
-  original appointment behavior.
+  (State C) and non-zero cancellation and rescheduling rates.
 
-TEST 7 - Focused VIP and COMPO interaction
-  Input: input_test7.txt
-  Output: output_test7.txt
-  Small scenario containing an ordinary car, a VIP car, a
-  COMPO car, and a car that is both VIP and COMPO. Check the interactive display
-  to observe VIP selection and simultaneous MB+EB COMPO allocation.
 
-TEST 8 - Rescue-only simulation
-  Input: input_test8.txt
-  Output: output_test8.txt
-  Uses the separate Rescue input format with one rescue bay and three distances.
-  Exercises RMOT queueing, travel-time rounding, return availability, and rescue
-  statistics. Rescue cars do not enter the ordinary diagnosis/service pipeline.
-
+----------------------------------------------------------------------------------------------
 REGULAR INPUT FORMAT
   N_DU N_MU N_EU N_WU
   WASH_BAY_CAPACITY
@@ -101,34 +85,3 @@ RESCUE INPUT FORMAT
   NUMBER_OF_REQUESTS
   REQUEST_TIME CID DISTANCE_KM
   ... one request per line ...
-
-Each speed is in kilometres per simulation timestep and must be positive. Each
-request time and CID is non-negative; distance is positive. Remote cars have
-VT = PT = REQUEST_TIME. Outbound travel takes ceil(DISTANCE_KM / SPEED) timesteps.
-The car finishes when the rescue unit reaches it; its bay remains occupied for an
-equal-duration return trip.
-
-OUTPUT FORMAT - BOTH INPUT MODES
-  FT CID PT VT TW TS State
-
-The file then has one row per generated car, ordered by descending finish/cancel
-time. State F means finished and C means cancelled. The common statistics section
-reports simulation time, car count, averages, wait/service ratio, bay utilization,
-cancellation/rescheduling rates, and SS/FS averages.
-
-VIP/COMPO rows use the same car output format as ordinary cars. If either feature
-is present, a Feature Statistics section adds VIP count and COMPO request,
-completion, and service-time information.
-
-Rescue output uses the same common header and statistics. Each rescued car appears
-as a finished row. Its TW is RMOT waiting time; its TS is zero because it did not
-receive an ordinary center repair. A rescue-specific section reports request and
-completion counts, average RMOT waiting, average outbound travel, rescue-bay
-utilization, and per-car records:
-  CID DISTANCE_KM RMOT_Wait Outbound_Travel FT
-
-RANDOMNESS IN SAMPLE OUTPUTS
-Diagnosis-generated repair types/durations and cancellations/rescheduling are
-random. Stored output files are reference runs generated with seed 1 for
-consistency. Running the normal program again seeds the generator from the clock,
-so its exact output values and timings may differ while following the same rules.
