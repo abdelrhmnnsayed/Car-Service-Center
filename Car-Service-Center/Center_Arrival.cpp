@@ -8,6 +8,15 @@
 #include <cstdlib>
 #include "Center.h"
 
+void Center::AddCarToReady(car* currentCar)
+{
+    currentCar->setStatus(car::REDY);
+    if (currentCar->isVIP())
+        vipReadyCars.enqueue(currentCar);
+    else
+        readyCars.enqueue(currentCar);
+}
+
 // ------------------------------------------------------------------ feature 3
 // Moves every car whose arrival time VT has come out of IDLE:
 //   VT < PT -> ERLY  (early: waits for its appointment time)
@@ -29,7 +38,12 @@ void Center::MoveArrivedCars()
     {
         idleCars.dequeue(currentCar);
 
-        if (currentCar->getVT() < currentCar->getPT())
+        if (currentCar->isRemoteRequest())
+        {
+            currentCar->setStatus(car::RMOT);
+            remoteCars.enqueue(currentCar);
+        }
+        else if (currentCar->getVT() < currentCar->getPT())
         {
             // Priority -PT: the priority queue serves the largest priority first,
             // so the smallest PT (the nearest appointment) is at the front.
@@ -44,8 +58,7 @@ void Center::MoveArrivedCars()
         }
         else
         {
-            currentCar->setStatus(car::REDY);
-            readyCars.enqueue(currentCar);
+            AddCarToReady(currentCar);
             onTimeCarsThisTimestep++;
         }
     }
@@ -71,20 +84,19 @@ void Center::MoveEarlyToReady()
            currentCar->getPT() <= timestep)
     {
         earlyCars.dequeue(currentCar, priority);
-        currentCar->setStatus(car::REDY);
-        readyCars.enqueue(currentCar);
+        AddCarToReady(currentCar);
     }
 
     // Step 2: the exception, only when REDY is empty and nobody arrived on time.
-    if (readyCars.isEmpty() && onTimeCarsThisTimestep == 0)
+    if (readyCars.isEmpty() && vipReadyCars.isEmpty() &&
+        onTimeCarsThisTimestep == 0)
     {
         for (int i = 0; i < MAX_EARLY_IN_EXCEPTION; i++)
         {
             if (!earlyCars.dequeue(currentCar, priority))
                 break;   // ERLY became empty
 
-            currentCar->setStatus(car::REDY);
-            readyCars.enqueue(currentCar);
+            AddCarToReady(currentCar);
         }
     }
 }
@@ -172,8 +184,7 @@ void Center::MoveLateToReady()
             break;   // the front late car keeps waiting
 
         lateCars.dequeue(currentCar);
-        currentCar->setStatus(car::REDY);
-        readyCars.enqueue(currentCar);
+        AddCarToReady(currentCar);
 
         // Use the credit only if the car really waited for it, so it never goes negative.
         if (hasEnoughOnTimeCars)
@@ -194,18 +205,75 @@ void Center::MoveLateToReady()
 // look at the front car.
 void Center::AssignReadyToDiagnosis()
 {
-    while (!freeDiagnosisBays.isEmpty() && !readyCars.isEmpty())
+    while (!freeDiagnosisBays.isEmpty() &&
+           (!vipReadyCars.isEmpty() || !readyCars.isEmpty()))
     {
         DiagBay* bay = nullptr;
         car* currentCar = nullptr;
 
         freeDiagnosisBays.dequeue(bay);
-        readyCars.dequeue(currentCar);
+        if (!vipReadyCars.isEmpty())
+            vipReadyCars.dequeue(currentCar);
+        else
+            readyCars.dequeue(currentCar);
 
         bay->assignCar(currentCar, timestep);   // the bay records its busy time itself
         currentCar->setDiagBay(bay);
         currentCar->setStatus(car::DIAG);
 
         diagnosisCars.enqueue(currentCar, -(timestep + currentCar->getDD()));
+    }
+}
+
+// Travel duration is rounded up to whole timesteps so a partial timestep is never
+// treated as a completed trip.
+void Center::AssignRemoteCars()
+{
+    while (!freeRescueBays.isEmpty() && !remoteCars.isEmpty())
+    {
+        RescueBay* bay = nullptr;
+        car* currentCar = nullptr;
+        freeRescueBays.dequeue(bay);
+        remoteCars.dequeue(currentCar);
+
+        int speed = bay->getSpeedKmPerTimestep();
+        int distance = currentCar->getRemoteDistanceKm();
+        int travelDuration = distance / speed;
+        if (distance % speed != 0)
+            travelDuration++;
+
+        currentCar->setRemoteWaitingTime(timestep - currentCar->getVT());
+        currentCar->setRemoteTravelTime(travelDuration);
+        currentCar->setRescueBay(bay);
+        currentCar->setStatus(car::RESC);
+        bay->dispatch(currentCar, timestep, travelDuration);
+
+        remoteWaitingTotal += currentCar->getRemoteWaitingTime();
+        remoteTravelTotal += travelDuration;
+        activeRescueTrips++;
+    }
+}
+
+// The car is complete when the rescue bay reaches it; the bay remains occupied
+// until it completes the equal-duration return trip.
+void Center::FinishRescues()
+{
+    for (int i = 0; i < ownedRescueBays.Count(); i++)
+    {
+        RescueBay* bay = ownedRescueBays.GetBayAt(i);
+        if (bay->getTravelState() == RescueBay::OUTBOUND &&
+            bay->getEventTime() <= timestep)
+        {
+            FinishCar(bay->getAssignedCar());
+            remoteCompletedCount++;
+            bay->beginReturn(timestep);
+        }
+        else if (bay->getTravelState() == RescueBay::RETURNING &&
+                 bay->getEventTime() <= timestep)
+        {
+            bay->finishReturn(timestep);
+            freeRescueBays.enqueue(bay);
+            activeRescueTrips--;
+        }
     }
 }

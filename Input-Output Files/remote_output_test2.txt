@@ -1,0 +1,24 @@
+FT CID PT VT TW State
+23 C2208 19 19 0 F
+20 C2207 18 18 0 F
+12 C2206 7 7 0 F
+8 C2204 2 2 1 F
+7 C2203 1 1 0 F
+6 C2205 3 3 2 F
+3 C2202 1 1 0 F
+2 C2201 1 1 0 F
+
+-------------------- Rescue Statistics --------------------
+Total Rescue Simulation Time = 27 | Requests = 8 | Completed = 8
+Avg RMOT Waiting Time = 0.4 timesteps | Avg Outbound Travel Time = 3.2 timesteps
+Rescue Bay Utilization = 64.2%
+Remote Trips (CID Distance_KM RMOT_Wait Outbound_Travel FT):
+C2201 10 0 1 2
+C2202 20 0 2 3
+C2203 30 0 6 7
+C2204 45 1 5 8
+C2205 5 2 1 6
+C2206 70 0 5 12
+C2207 12 0 2 20
+C2208 20 0 4 23
+TW is RMOT waiting only; outbound travel is reported separately.

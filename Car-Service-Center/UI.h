@@ -17,6 +17,11 @@
 #include "InServ_List.h"
 #include "Cancelled_List.h"
 #include "Finished_List.h"
+#include "VIP_Wait_List.h"
+#include "Remote_List.h"
+#include "RescueBay.h"
+#include "Free_RB_List.h"
+#include "Owned_Bays.h"
 
 // All console input/output. It only calls the Print() of each list;
 // it never reads or writes files.
@@ -108,14 +113,23 @@ public:
         const ERLY_List& early,
         const LATE_List& late,
         const REDY_List& ready,
+        const VIP_Wait_List& vipReady,
         const Free_DU_List& freeDiagnosisBays,
         const DIAG_List& diagnosis,
         const WAIT_MU& waitingMechanical,
         const WAIT_EU& waitingElectrical,
         const WAIT_WU& waitingWash,
+        const VIP_Wait_List& vipWaitingMechanical,
+        const VIP_Wait_List& vipWaitingElectrical,
+        const VIP_Wait_List& vipWaitingWash,
+        const WAIT_List& waitingCombo,
+        const VIP_Wait_List& vipWaitingCombo,
+        const Remote_List& remoteCars,
         const Free_MU_List& freeMechanicalBays,
         const Free_EU_List& freeElectricalBays,
         const Free_WU_List& freeWashBays,
+        const Free_RB_List& freeRescueBays,
+        const Owned_Bays<RescueBay>& rescueBays,
         const InServ_List& inService,
         const Cancelled_List& cancelled,
         const Finished_List& finished,
@@ -130,6 +144,7 @@ public:
         early.Print();
         late.Print();
         ready.Print();
+        vipReady.Print();
 
         std::cout << "\n------------ Free Diagnosis Bays IDs ------------\n";
         freeDiagnosisBays.Print();
@@ -141,11 +156,19 @@ public:
         waitingMechanical.Print();
         waitingElectrical.Print();
         waitingWash.Print();
+        vipWaitingMechanical.Print();
+        vipWaitingElectrical.Print();
+        vipWaitingWash.Print();
+        waitingCombo.Print();
+        vipWaitingCombo.Print();
+        remoteCars.Print();
 
         std::cout << "\n------------ Free Bays IDs ------------\n";
         freeMechanicalBays.Print();
         freeElectricalBays.Print();
         freeWashBays.Print();
+        freeRescueBays.Print();
+        rescueBays.PrintDetails();
 
         std::cout << "\n=============== In-Service Cars [CarID, Bay ID] ===============\n";
         inService.Print();

@@ -3,7 +3,7 @@
 // FinishDiagnosis      : takes the cars whose diagnosis has ended out of DIAG, frees their
 //                        bay, gives each car its service list and SS / FS type, then either
 //                        cancels it (Salma's CancelAfterDiagnosis) or routes it.
-// GenerateServices     : builds the random service list and the SS / FS type of one car.
+// GenerateServices     : builds the random service list and SS / FS type, or one COMBO service.
 // MoveToNextWaitList   : puts a car in the waiting list of its next service (SS / FS rules).
 //                        Also called by Amina's FinishService after every finished service.
 #include <cstdlib>
@@ -37,6 +37,7 @@ void Center::FinishDiagnosis()
         bay->releaseCar(timestep);
         currentCar->setDiagBay(nullptr);
         freeDiagnosisBays.enqueue(bay);
+        currentCar->addServiceTime(currentCar->getDD());  // Diagnosis time is not waiting time.
 
         // The diagnosis tells what the car needs. This is done BEFORE the cancellation
         // check: a car that cancels because it cannot afford the services has already been
@@ -50,7 +51,8 @@ void Center::FinishDiagnosis()
 }
 
 // ------------------------------------------------------------------ feature 9
-// Gives the car a random list of services and a random sequence type.
+// Gives an ordinary car a random service list and sequence type. A COMBO request instead
+// receives exactly one COMBO service and follows the same diagnosis/cancellation steps.
 // The project text does not fix the ranges, so we keep the Phase 1 ones:
 //   - number of services : 1 to 3
 //   - type of a service  : mechanical, electrical or wash (equal chance)
@@ -64,11 +66,18 @@ void Center::GenerateServices(car* currentCar)
     if (currentCar == nullptr)
         return;
 
-    const int MIN_SERVICES = 1;
-    const int MAX_SERVICES = 3;
     const int MIN_DURATION = 1;
     const int MAX_DURATION = 8;
 
+    if (currentCar->isComboRequested())
+    {
+        int duration = MIN_DURATION + rand() % (MAX_DURATION - MIN_DURATION + 1);
+        currentCar->addService(Service::COMBO, duration);
+        return;
+    }
+
+    const int MIN_SERVICES = 1;
+    const int MAX_SERVICES = 3;
     int serviceCount = MIN_SERVICES + rand() % (MAX_SERVICES - MIN_SERVICES + 1);
 
     for (int i = 0; i < serviceCount; i++)
@@ -118,6 +127,14 @@ void Center::MoveToNextWaitList(car* currentCar)
     }
 
     Service::ServiceType chosenType = nextService->getType();   // the SS choice
+    if (chosenType == Service::COMBO)
+    {
+        if (currentCar->isVIP())
+            vipWaitingCombo.enqueue(currentCar);
+        else
+            waitingCombo.enqueue(currentCar);
+        return;
+    }
 
     if (currentCar->getSequenceType() == car::FS)
     {
@@ -127,7 +144,8 @@ void Center::MoveToNextWaitList(car* currentCar)
         // Mechanical
         if (currentCar->hasServiceOfType(Service::MECHANICAL))
         {
-            int total = waitingMechanical.GetTotalServiceTime();
+            int total = waitingMechanical.GetTotalServiceTime() +
+                        vipWaitingMechanical.GetTotalServiceTime();
             if (!found || total < smallestTotal)
             {
                 found = true;
@@ -139,7 +157,8 @@ void Center::MoveToNextWaitList(car* currentCar)
         // Electrical
         if (currentCar->hasServiceOfType(Service::ELECTRICAL))
         {
-            int total = waitingElectrical.GetTotalServiceTime();
+            int total = waitingElectrical.GetTotalServiceTime() +
+                        vipWaitingElectrical.GetTotalServiceTime();
             if (!found || total < smallestTotal)
             {
                 found = true;
@@ -151,7 +170,8 @@ void Center::MoveToNextWaitList(car* currentCar)
         // Wash
         if (currentCar->hasServiceOfType(Service::WASH))
         {
-            int total = waitingWash.GetTotalServiceTime();
+            int total = waitingWash.GetTotalServiceTime() +
+                        vipWaitingWash.GetTotalServiceTime();
             if (!found || total < smallestTotal)
             {
                 found = true;
@@ -166,9 +186,24 @@ void Center::MoveToNextWaitList(car* currentCar)
 
     // The car joins the back of the list of the chosen type (first come, first served).
     if (chosenType == Service::MECHANICAL)
-        waitingMechanical.enqueue(currentCar);
+    {
+        if (currentCar->isVIP())
+            vipWaitingMechanical.enqueue(currentCar);
+        else
+            waitingMechanical.enqueue(currentCar);
+    }
     else if (chosenType == Service::ELECTRICAL)
-        waitingElectrical.enqueue(currentCar);
+    {
+        if (currentCar->isVIP())
+            vipWaitingElectrical.enqueue(currentCar);
+        else
+            waitingElectrical.enqueue(currentCar);
+    }
     else
-        waitingWash.enqueue(currentCar);
+    {
+        if (currentCar->isVIP())
+            vipWaitingWash.enqueue(currentCar);
+        else
+            waitingWash.enqueue(currentCar);
+    }
 }

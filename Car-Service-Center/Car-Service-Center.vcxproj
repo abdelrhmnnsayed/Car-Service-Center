@@ -145,6 +145,7 @@
     <ClInclude Include="Cancelled_List.h" />
     <ClInclude Include="DIAG_List.h" />
     <ClInclude Include="Finished_List.h" />
+    <ClInclude Include="Free_RB_List.h" />
     <ClInclude Include="Free_DU_List.h" />
     <ClInclude Include="Free_EU_List.h" />
     <ClInclude Include="Free_MU_List.h" />
@@ -159,6 +160,8 @@
     <ClInclude Include="Bay.h" />
     <ClInclude Include="Owned_Bays.h" />
     <ClInclude Include="Owned_Cars.h" />
+    <ClInclude Include="Remote_List.h" />
+    <ClInclude Include="RescueBay.h" />
     <ClInclude Include="Free_List.h" />
     <ClInclude Include="WAIT_List.h" />
     <ClInclude Include="ElecBay.h" />
@@ -174,6 +177,7 @@
     <ClInclude Include="StackADT.h" />
     <ClInclude Include="WashBay.h" />
     <ClInclude Include="UI.h" />
+    <ClInclude Include="VIP_Wait_List.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Center.cpp" />

@@ -1,7 +1,13 @@
 #include <cstdlib>
 #include "Center.h"
 
-Center::Center()
+Center::Center() :
+    vipReadyCars("VIP REDY"),
+    vipWaitingMechanical("VIP MB"),
+    vipWaitingElectrical("VIP EB"),
+    vipWaitingWash("VIP WB"),
+    waitingCombo("COMBO"),
+    vipWaitingCombo("VIP COMBO")
 {
     totalCars = 0;
     terminalCars = 0;
@@ -13,6 +19,12 @@ Center::Center()
     Pcancel = 0;
     Presc = 0;
     M = 0;
+    rescueMode = false;
+    remoteRequestCount = 0;
+    remoteCompletedCount = 0;
+    remoteWaitingTotal = 0;
+    remoteTravelTotal = 0;
+    activeRescueTrips = 0;
 }
 
 Center::~Center()
@@ -37,6 +49,10 @@ Center::~Center()
     WashBay* washBay = nullptr;
     while (ownedWashBays.dequeue(washBay))
         delete washBay;
+
+    RescueBay* rescueBay = nullptr;
+    while (ownedRescueBays.dequeue(rescueBay))
+        delete rescueBay;
 }
 
 // ---------------------------------------------------------------- helpers
@@ -62,9 +78,13 @@ void Center::FinishCar(car* currentCar)
 void Center::PrintState(const UI& ui) const
 {
     ui.PrintTimestep(idleCars, earlyCars, lateCars, readyCars,
+                     vipReadyCars,
                      freeDiagnosisBays, diagnosisCars,
                      waitingMechanical, waitingElectrical, waitingWash,
+                     vipWaitingMechanical, vipWaitingElectrical, vipWaitingWash,
+                     waitingCombo, vipWaitingCombo, remoteCars,
                      freeMechanicalBays, freeElectricalBays, freeWashBays,
+                     freeRescueBays, ownedRescueBays,
                      inServiceCars, cancelledCars, finishedCars, timestep);
 }
 
@@ -103,12 +123,14 @@ void Center::Simulate(UI& ui, bool interactive)
     if (!interactive)
         ui.PrintSilentStart();
 
-    while (terminalCars < totalCars)
+    while (terminalCars < totalCars || activeRescueTrips > 0)
     {
         timestep++;
 
-        // The stages of one timestep, in the order of the plan.
+        // Remote arrivals and rescue trips are handled before the regular appointment pipeline.
         MoveArrivedCars();
+        FinishRescues();
+        AssignRemoteCars();
         MoveEarlyToReady();
         HandleLateCancellation();
         HandleEarlyRescheduling();

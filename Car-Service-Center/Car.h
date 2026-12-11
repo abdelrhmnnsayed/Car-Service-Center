@@ -9,11 +9,12 @@ class DiagBay;
 class MechBay;
 class ElecBay;
 class WashBay;
+class RescueBay;
 
 class car
 {
 public:
-    enum CarStatus { IDLE, ERLY, LATE, REDY, DIAG, WAIT, SERV, CNCL, FNSH };
+    enum CarStatus { IDLE, ERLY, LATE, REDY, DIAG, WAIT, SERV, RMOT, RESC, CNCL, FNSH };
     enum SequenceType { SS, FS };
 
 private:
@@ -28,19 +29,26 @@ private:
     SequenceType sequenceType;
     bool rescheduled;       // true if the car rescheduled its appointment (for statistics)
     bool sequenceAssigned;  // true once diagnosis has set SS/FS (statistics only count those cars)
+    bool vip;
+    bool comboRequested;
+    bool remoteRequest;
+    int remoteDistanceKm;
 
     // Statistics
     int endTime;            // finish time (FNSH) or cancel time (CNCL)
-    int totalServiceTime;   // TS: time spent inside service bays
+    int totalServiceTime;   // TS: time spent inside diagnosis and repair bays
+    int remoteWaitingTime;
+    int remoteTravelTime;
 
     // Required services (a list of pointers; services are never copied)
     LinkedQueue<Service*> services;
 
-    // Bay currently used by the car (only one of them is non-null at a time)
+    // A normal car uses one repair bay; a COMBO car uses its mechanical and electrical bays together.
     DiagBay* diagBay;
     MechBay* mechBay;
     ElecBay* elecBay;
     WashBay* washBay;
+    RescueBay* rescueBay;
 
     car(const car&) = delete;     // cars are shared by pointer, never copied
     car& operator=(const car&) = delete;
@@ -57,14 +65,21 @@ public:
         sequenceType = SS;
         rescheduled = false;
         sequenceAssigned = false;
+        vip = false;
+        comboRequested = false;
+        remoteRequest = false;
+        remoteDistanceKm = 0;
 
         endTime = 0;
         totalServiceTime = 0;
+        remoteWaitingTime = 0;
+        remoteTravelTime = 0;
 
         diagBay = nullptr;
         mechBay = nullptr;
         elecBay = nullptr;
         washBay = nullptr;
+        rescueBay = nullptr;
     }
 
     ~car()
@@ -79,6 +94,21 @@ public:
     int getPT() const { return PT; }
     int getVT() const { return VT; }
     int getDD() const { return DD; }
+    bool isVIP() const { return vip; }
+    void setVIP(bool value) { vip = value; }
+    bool isComboRequested() const { return comboRequested; }
+    void setComboRequested(bool value) { comboRequested = value; }
+    bool isRemoteRequest() const { return remoteRequest; }
+    void setRemoteRequest(int distanceKm)
+    {
+        remoteRequest = true;
+        remoteDistanceKm = distanceKm;
+    }
+    int getRemoteDistanceKm() const { return remoteDistanceKm; }
+    void setRemoteWaitingTime(int duration) { remoteWaitingTime = duration; }
+    int getRemoteWaitingTime() const { return remoteWaitingTime; }
+    void setRemoteTravelTime(int duration) { remoteTravelTime = duration; }
+    int getRemoteTravelTime() const { return remoteTravelTime; }
 
     // Early appointment rescheduling: new appointment and arrival time.
     void reschedule(int newPT, int newVT)
@@ -105,10 +135,13 @@ public:
     void setEndTime(int time) { endTime = time; }
 
     // Statistics
-    // FT = VT + TW + TS, so TW = FT - VT - TS (valid once the car is FNSH or CNCL).
+    // Normal cars derive TW from elapsed time; remote cars track RMOT waiting separately from travel.
     int getFT() const { return endTime; }
     int getTS() const { return totalServiceTime; }
-    int getTW() const { return endTime - VT - totalServiceTime; }
+    int getTW() const
+    {
+        return remoteRequest ? remoteWaitingTime : endTime - VT - totalServiceTime;
+    }
     void addServiceTime(int duration) { totalServiceTime += duration; }
 
     // Bays
@@ -120,6 +153,8 @@ public:
     void setElecBay(ElecBay* bay) { elecBay = bay; }
     WashBay* getWashBay() const { return washBay; }
     void setWashBay(WashBay* bay) { washBay = bay; }
+    RescueBay* getRescueBay() const { return rescueBay; }
+    void setRescueBay(RescueBay* bay) { rescueBay = bay; }
 
     // Services
     void addService(Service::ServiceType type, int duration)
