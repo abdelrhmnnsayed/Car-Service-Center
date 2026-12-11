@@ -19,10 +19,10 @@ static bool HasDirectory(const char* path)
 }
 
 // A bare input file name that is not in the current folder is looked for in the
-// "Test cases" folder. The path that was found (or the name as typed) goes in 'resolved'.
+// "Input-Output Files" folder. The path that was found (or the name as typed) goes in 'resolved'.
 static void ResolveInputPath(const char* filename, char* resolved, int size)
 {
-    const char* prefixes[] = { "", "Test cases\\", "..\\Test cases\\", "..\\..\\Test cases\\" };
+    const char* prefixes[] = { "", "Input-Output Files\\", "..\\Input-Output Files\\", "..\\..\\Input-Output Files\\" };
 
     if (!HasDirectory(filename))
     {
