@@ -2,6 +2,8 @@
 #include <iostream>
 #include <iomanip>
 #include <cstring>
+#include <cstdlib>
+#include <sstream>
 #include "Center.h"
 
 // part / whole as a percentage (0 if whole is 0).
@@ -28,18 +30,113 @@ bool Center::LoadInputFile(const char* filename)
         return false;
     }
 
-    int diagCount, mechCount, elecCount, washCount;
-    int washCapacity, cancelProbability, rescheduleProbability, carCount;
+    const int MAX_INPUT_CARS = 1000;   // capacity of the CNCL / FNSH stacks
 
-    if (!(inputFile >> diagCount >> mechCount >> elecCount >> washCount
+    char firstToken[32];
+    inputFile.width(sizeof(firstToken));
+    if (!(inputFile >> firstToken))
+    {
+        std::cerr << "Error: input file is empty.\n";
+        return false;
+    }
+
+    if (std::strcmp(firstToken, "REMOTE") == 0)
+    {
+        int rescueBayCount;
+        if (!(inputFile >> rescueBayCount) ||
+            rescueBayCount < 0 || rescueBayCount > MAX_INPUT_CARS)
+        {
+            std::cerr << "Error: invalid remote rescue bay count.\n";
+            return false;
+        }
+
+        for (int i = 1; i <= rescueBayCount; i++)
+        {
+            int speed;
+            if (!(inputFile >> speed) || speed <= 0)
+            {
+                std::cerr << "Error: rescue bay speeds must be positive km/timestep values.\n";
+                return false;
+            }
+
+            RescueBay* bay = new RescueBay(i, speed);
+            ownedRescueBays.enqueue(bay);
+            freeRescueBays.enqueue(bay);
+        }
+
+        int requestCount;
+        if (!(inputFile >> requestCount) ||
+            requestCount < 0 || requestCount > MAX_INPUT_CARS)
+        {
+            std::cerr << "Error: invalid remote request count.\n";
+            return false;
+        }
+
+        if (requestCount > 0 && rescueBayCount == 0)
+        {
+            std::cerr << "Error: remote requests require at least one rescue bay.\n";
+            return false;
+        }
+
+        for (int i = 0; i < requestCount; i++)
+        {
+            int requestTime;
+            int cid;
+            int distanceKm;
+            if (!(inputFile >> requestTime >> cid >> distanceKm) ||
+                requestTime < 0 || cid < 0 || distanceKm <= 0)
+            {
+                std::cerr << "Error: each remote request needs a non-negative time, "
+                             "a non-negative CID, and a positive distance.\n";
+                return false;
+            }
+
+            if (ownedCars.Contains(cid))
+            {
+                std::cerr << "Error: duplicate car ID in remote input.\n";
+                return false;
+            }
+
+            car* remoteCar = new car(cid, requestTime, requestTime, 1);
+            remoteCar->setRemoteRequest(distanceKm);
+            remoteCar->setStatus(car::IDLE);
+            ownedCars.enqueue(remoteCar);
+            idleCars.InsertCar(remoteCar);
+            totalCars++;
+        }
+
+        char unexpected[32];
+        inputFile.width(sizeof(unexpected));
+        if (inputFile >> unexpected)
+        {
+            std::cerr << "Error: unexpected data after remote requests.\n";
+            return false;
+        }
+
+        remoteRequestCount = requestCount;
+        return true;
+    }
+
+    char* numberEnd = nullptr;
+    long diagnosisCount = std::strtol(firstToken, &numberEnd, 10);
+    if (numberEnd == firstToken || *numberEnd != '\0' ||
+        diagnosisCount < 0 || diagnosisCount > MAX_INPUT_CARS)
+    {
+        std::cerr << "Error: input must start with the regular configuration "
+                     "or the REMOTE header.\n";
+        return false;
+    }
+
+    int diagCount = static_cast<int>(diagnosisCount);
+    int mechCount, elecCount, washCount;
+    int washCapacity, cancelProbability, rescheduleProbability, carCount;
+    if (!(inputFile >> mechCount >> elecCount >> washCount
                    >> washCapacity >> cancelProbability >> rescheduleProbability
                    >> carCount))
     {
         std::cerr << "Error: invalid or incomplete input configuration.\n";
         return false;
     }
-
-    const int MAX_INPUT_CARS = 1000;   // capacity of the CNCL / FNSH stacks
 
     // Every unit needs at least one bay, otherwise cars could never leave their list.
     if (diagCount < 1 || mechCount < 1 || elecCount < 1 || washCount < 1)
@@ -105,6 +202,24 @@ bool Center::LoadInputFile(const char* filename)
             return false;
         }
 
+        std::string optionalFlags;
+        std::getline(inputFile, optionalFlags);
+        std::istringstream flagStream(optionalFlags);
+        int vipFlag = 0;
+        int comboFlag = 0;
+        char extraFlag;
+        if (flagStream >> vipFlag)
+        {
+            if (!(flagStream >> comboFlag) || (flagStream >> extraFlag) ||
+                (vipFlag != 0 && vipFlag != 1) ||
+                (comboFlag != 0 && comboFlag != 1))
+            {
+                std::cerr << "Error: optional car fields must be VIP and COMBO "
+                             "flags, each 0 or 1.\n";
+                return false;
+            }
+        }
+
         if (vt < 0 || cid < 0 || pt < 0 || dd < 1)
         {
             std::cerr << "Error: VT, CID and PT cannot be negative and DD must be at least 1.\n";
@@ -118,143 +233,22 @@ bool Center::LoadInputFile(const char* filename)
         }
 
         car* newCar = new car(cid, pt, vt, dd);
+        newCar->setVIP(vipFlag == 1);
+        newCar->setComboRequested(comboFlag == 1);
         newCar->setStatus(car::IDLE);
         ownedCars.enqueue(newCar);
         idleCars.InsertCar(newCar);
         totalCars++;
+        vipCarCount += vipFlag;
+        comboRequestCount += comboFlag;
     }
 
-    char section[32];
-    inputFile.width(sizeof(section));
-    if (inputFile >> section)
+    char unexpected[32];
+    inputFile.width(sizeof(unexpected));
+    if (inputFile >> unexpected)
     {
-        char label[32];
-        int count = 0;
-        inputFile.width(sizeof(label));
-        if (std::strcmp(section, "BONUS") != 0 ||
-            !(inputFile >> label >> count) ||
-            std::strcmp(label, "VIP_COUNT") != 0 ||
-            count < 0 || count > carCount)
-        {
-            std::cerr << "Error: invalid BONUS section or VIP_COUNT.\n";
-            return false;
-        }
-
-        for (int i = 0; i < count; i++)
-        {
-            int cid;
-            if (!(inputFile >> cid))
-            {
-                std::cerr << "Error: incomplete VIP car list.\n";
-                return false;
-            }
-
-            car* currentCar = ownedCars.FindByCID(cid);
-            if (currentCar == nullptr || currentCar->isVIP())
-            {
-                std::cerr << "Error: VIP list contains an unknown or duplicate car ID.\n";
-                return false;
-            }
-            currentCar->setVIP(true);
-            vipCarCount++;
-        }
-
-        inputFile.width(sizeof(label));
-        if (!(inputFile >> label >> count) ||
-            std::strcmp(label, "COMBO_COUNT") != 0 ||
-            count < 0 || count > carCount)
-        {
-            std::cerr << "Error: invalid COMBO_COUNT.\n";
-            return false;
-        }
-
-        for (int i = 0; i < count; i++)
-        {
-            int cid;
-            if (!(inputFile >> cid))
-            {
-                std::cerr << "Error: incomplete COMBO car list.\n";
-                return false;
-            }
-
-            car* currentCar = ownedCars.FindByCID(cid);
-            if (currentCar == nullptr || currentCar->isComboRequested())
-            {
-                std::cerr << "Error: COMBO list contains an unknown or duplicate car ID.\n";
-                return false;
-            }
-            currentCar->setComboRequested(true);
-            comboRequestCount++;
-        }
-
-        inputFile.width(sizeof(label));
-        if (!(inputFile >> label >> count) ||
-            std::strcmp(label, "RESCUE_BAYS") != 0 ||
-            count < 0 || count > MAX_INPUT_CARS)
-        {
-            std::cerr << "Error: invalid RESCUE_BAYS count.\n";
-            return false;
-        }
-
-        for (int i = 1; i <= count; i++)
-        {
-            int speed;
-            if (!(inputFile >> speed) || speed <= 0)
-            {
-                std::cerr << "Error: rescue bay speeds must be positive km/timestep values.\n";
-                return false;
-            }
-
-            RescueBay* bay = new RescueBay(i, speed);
-            ownedRescueBays.enqueue(bay);
-            freeRescueBays.enqueue(bay);
-        }
-
-        inputFile.width(sizeof(label));
-        if (!(inputFile >> label >> count) ||
-            std::strcmp(label, "REMOTE_COUNT") != 0 ||
-            count < 0 || count > carCount)
-        {
-            std::cerr << "Error: invalid REMOTE_COUNT.\n";
-            return false;
-        }
-
-        remoteRequestCount = count;
-        for (int i = 0; i < count; i++)
-        {
-            int cid;
-            int distanceKm;
-            if (!(inputFile >> cid >> distanceKm))
-            {
-                std::cerr << "Error: incomplete remote request record.\n";
-                return false;
-            }
-
-            car* currentCar = ownedCars.FindByCID(cid);
-            if (currentCar == nullptr || currentCar->isRemoteRequest() ||
-                currentCar->isComboRequested() || distanceKm <= 0 ||
-                currentCar->getVT() != currentCar->getPT())
-            {
-                std::cerr << "Error: remote request must use a unique known car, "
-                             "positive distance, and VT = PT; COMBO cars cannot be remote.\n";
-                return false;
-            }
-            currentCar->setRemoteRequest(distanceKm);
-        }
-
-        if (remoteRequestCount > 0 && ownedRescueBays.isEmpty())
-        {
-            std::cerr << "Error: remote requests require at least one rescue bay.\n";
-            return false;
-        }
-
-        char unexpected[32];
-        inputFile.width(sizeof(unexpected));
-        if (inputFile >> unexpected)
-        {
-            std::cerr << "Error: unexpected data after BONUS section.\n";
-            return false;
-        }
+        std::cerr << "Error: unexpected data after the regular car records.\n";
+        return false;
     }
 
     return true;
@@ -400,7 +394,7 @@ bool Center::WriteOutputFile(const char* filename) const
 
     if (vipCarCount > 0 || comboRequestCount > 0 || remoteRequestCount > 0)
     {
-        outputFile << "\n---------------------- Bonus Statistics ----------------------\n";
+        outputFile << "\n---------------------- Feature Statistics --------------------\n";
         if (vipCarCount > 0)
             outputFile << "VIP Cars = " << vipCarCount
                        << " | VIP cars use queue-wait priority within each stage\n";

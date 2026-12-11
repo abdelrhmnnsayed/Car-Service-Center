@@ -129,7 +129,7 @@ void Center::MoveToNextWaitList(car* currentCar)
     if (chosenType == Service::COMBO)
     {
         if (currentCar->isVIP())
-            vipWaitingCombo.enqueue(currentCar, timestep);
+            vipWaitingCombo.enqueue(currentCar);
         else
             waitingCombo.enqueue(currentCar);
         return;
@@ -187,21 +187,21 @@ void Center::MoveToNextWaitList(car* currentCar)
     if (chosenType == Service::MECHANICAL)
     {
         if (currentCar->isVIP())
-            vipWaitingMechanical.enqueue(currentCar, timestep);
+            vipWaitingMechanical.enqueue(currentCar);
         else
             waitingMechanical.enqueue(currentCar);
     }
     else if (chosenType == Service::ELECTRICAL)
     {
         if (currentCar->isVIP())
-            vipWaitingElectrical.enqueue(currentCar, timestep);
+            vipWaitingElectrical.enqueue(currentCar);
         else
             waitingElectrical.enqueue(currentCar);
     }
     else
     {
         if (currentCar->isVIP())
-            vipWaitingWash.enqueue(currentCar, timestep);
+            vipWaitingWash.enqueue(currentCar);
         else
             waitingWash.enqueue(currentCar);
     }

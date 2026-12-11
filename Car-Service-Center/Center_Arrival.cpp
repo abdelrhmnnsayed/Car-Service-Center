@@ -12,7 +12,7 @@ void Center::AddCarToReady(car* currentCar)
 {
     currentCar->setStatus(car::REDY);
     if (currentCar->isVIP())
-        vipReadyCars.enqueue(currentCar, timestep);
+        vipReadyCars.enqueue(currentCar);
     else
         readyCars.enqueue(currentCar);
 }
@@ -213,10 +213,7 @@ void Center::AssignReadyToDiagnosis()
 
         freeDiagnosisBays.dequeue(bay);
         if (!vipReadyCars.isEmpty())
-        {
-            int priority = 0;
-            vipReadyCars.dequeue(currentCar, priority);
-        }
+            vipReadyCars.dequeue(currentCar);
         else
             readyCars.dequeue(currentCar);
 

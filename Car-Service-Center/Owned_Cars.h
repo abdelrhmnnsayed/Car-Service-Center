@@ -29,16 +29,6 @@ public:
         return false;
     }
 
-    car* FindByCID(int cid) const
-    {
-        for (Node<car*>* p = frontPtr; p != nullptr; p = p->getNext())
-        {
-            if (p->getItem()->getCID() == cid)
-                return p->getItem();
-        }
-        return nullptr;
-    }
-
     car* GetCarAt(int index) const
     {
         if (index < 0)

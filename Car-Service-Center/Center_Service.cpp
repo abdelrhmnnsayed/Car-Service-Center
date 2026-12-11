@@ -25,9 +25,8 @@ void Center::AssignWaitingToBays()
     while (!freeMechanicalBays.isEmpty() && !vipWaitingMechanical.isEmpty())
     {
         MechBay* bay = nullptr;
-        int priority = 0;
         freeMechanicalBays.dequeue(bay);
-        vipWaitingMechanical.dequeue(currentCar, priority);
+        vipWaitingMechanical.dequeue(currentCar);
 
         bay->assignCar(currentCar, timestep);
         currentCar->setMechBay(bay);
@@ -39,9 +38,8 @@ void Center::AssignWaitingToBays()
     while (!freeElectricalBays.isEmpty() && !vipWaitingElectrical.isEmpty())
     {
         ElecBay* bay = nullptr;
-        int priority = 0;
         freeElectricalBays.dequeue(bay);
-        vipWaitingElectrical.dequeue(currentCar, priority);
+        vipWaitingElectrical.dequeue(currentCar);
 
         bay->assignCar(currentCar, timestep);
         currentCar->setElecBay(bay);
@@ -53,9 +51,8 @@ void Center::AssignWaitingToBays()
     while (!freeWashBays.isEmpty() && !vipWaitingWash.isEmpty())
     {
         WashBay* bay = nullptr;
-        int priority = 0;
         freeWashBays.peek(bay);
-        vipWaitingWash.dequeue(currentCar, priority);
+        vipWaitingWash.dequeue(currentCar);
 
         bay->assignCar(currentCar, timestep);
         currentCar->setWashBay(bay);
@@ -77,10 +74,9 @@ void Center::AssignWaitingToBays()
     {
         MechBay* mechBay = nullptr;
         ElecBay* elecBay = nullptr;
-        int priority = 0;
         freeMechanicalBays.dequeue(mechBay);
         freeElectricalBays.dequeue(elecBay);
-        vipWaitingCombo.dequeue(currentCar, priority);
+        vipWaitingCombo.dequeue(currentCar);
 
         mechBay->assignCar(currentCar, timestep);
         elecBay->assignCar(currentCar, timestep);
