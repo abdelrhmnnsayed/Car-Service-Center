@@ -28,6 +28,18 @@ public:
         return total;
     }
 
+    B* GetBayAt(int index) const
+    {
+        if (index < 0)
+            return nullptr;
+
+        Node<B*>* current = this->frontPtr;
+        for (int i = 0; current != nullptr && i < index; i++)
+            current = current->getNext();
+
+        return current != nullptr ? current->getItem() : nullptr;
+    }
+
     // "5 bays: 1, 2, 3, 4, 5"
     void Print() const
     {
@@ -35,6 +47,18 @@ public:
         for (Node<B*>* p = this->frontPtr; p != nullptr; p = p->getNext())
         {
             std::cout << p->getItem()->getID();
+            if (p->getNext() != nullptr)
+                std::cout << ", ";
+        }
+        std::cout << std::endl;
+    }
+
+    void PrintDetails() const
+    {
+        std::cout << Count() << " bays: ";
+        for (Node<B*>* p = this->frontPtr; p != nullptr; p = p->getNext())
+        {
+            p->getItem()->print();
             if (p->getNext() != nullptr)
                 std::cout << ", ";
         }

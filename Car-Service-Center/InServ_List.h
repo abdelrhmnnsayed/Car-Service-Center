@@ -24,7 +24,11 @@ public:
             car* c = p->getItem(priority);
             std::cout << "[C" << c->getCID() << ", ";
             if (c->getMechBay() != nullptr)
+            {
                 std::cout << "MB" << c->getMechBay()->getID();
+                if (c->getElecBay() != nullptr)
+                    std::cout << "+EB" << c->getElecBay()->getID();
+            }
             else if (c->getElecBay() != nullptr)
                 std::cout << "EB" << c->getElecBay()->getID();
             else if (c->getWashBay() != nullptr)

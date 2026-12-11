@@ -7,7 +7,7 @@
 class Service
 {
 public:
-    enum ServiceType { MECHANICAL, ELECTRICAL, WASH };
+    enum ServiceType { MECHANICAL, ELECTRICAL, WASH, COMBO };
 
 private:
     ServiceType type;
@@ -27,6 +27,7 @@ public:
         case MECHANICAL: std::cout << "Mechanical"; break;
         case ELECTRICAL: std::cout << "Electrical"; break;
         case WASH:       std::cout << "Wash"; break;
+        case COMBO:      std::cout << "COMBO"; break;
         }
         std::cout << " | Duration: " << duration << std::endl;
     }

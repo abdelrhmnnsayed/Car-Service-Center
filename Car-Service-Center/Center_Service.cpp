@@ -1,7 +1,7 @@
 // Center_Service.cpp - service stage (features 11 and 12).   Owner: Amina Amgad
 //
-// AssignWaitingToBays : gives waiting cars to free mechanical, electrical and wash bays,
-//                       first come first served, with the wash bay capacity rule.
+// AssignWaitingToBays : gives VIP cars priority over ordinary cars, synchronizes COMBO
+//                       allocations, then assigns ordinary mechanical/electrical/wash work.
 // FinishService       : takes the cars whose current service has ended out of InServ,
 //                       frees their bay, adds the service time and sends them to FNSH or to
 //                       the waiting list of their next service (Sama's MoveToNextWaitList).
@@ -9,9 +9,8 @@
 #include "Center.h"
 
 // ------------------------------------------------------------------ feature 11
-// Three blocks, one per bay type. No random choice anywhere:
-//   - the bay is always the FIRST bay of the free list,
-//   - the car is always the FIRST car of the waiting list (first come, first served).
+// Assignments use deterministic queue order and no random choice. VIP queues are
+// priority-sorted; ordinary and COMBO queues are FIFO.
 // A car in service is put in InServ with priority -(timestep + duration of its next
 // service). InServ serves the largest priority first, so the car that finishes first is
 // at the front, and FinishService only has to look at the front car.
@@ -21,6 +20,96 @@
 void Center::AssignWaitingToBays()
 {
     car* currentCar = nullptr;
+
+    // VIP cars are selected ahead of ordinary cars for each normal service type.
+    while (!freeMechanicalBays.isEmpty() && !vipWaitingMechanical.isEmpty())
+    {
+        MechBay* bay = nullptr;
+        int priority = 0;
+        freeMechanicalBays.dequeue(bay);
+        vipWaitingMechanical.dequeue(currentCar, priority);
+
+        bay->assignCar(currentCar, timestep);
+        currentCar->setMechBay(bay);
+        int duration = currentCar->getNextServiceDuration();
+        currentCar->setStatus(car::SERV);
+        inServiceCars.enqueue(currentCar, -(timestep + duration));
+    }
+
+    while (!freeElectricalBays.isEmpty() && !vipWaitingElectrical.isEmpty())
+    {
+        ElecBay* bay = nullptr;
+        int priority = 0;
+        freeElectricalBays.dequeue(bay);
+        vipWaitingElectrical.dequeue(currentCar, priority);
+
+        bay->assignCar(currentCar, timestep);
+        currentCar->setElecBay(bay);
+        int duration = currentCar->getNextServiceDuration();
+        currentCar->setStatus(car::SERV);
+        inServiceCars.enqueue(currentCar, -(timestep + duration));
+    }
+
+    while (!freeWashBays.isEmpty() && !vipWaitingWash.isEmpty())
+    {
+        WashBay* bay = nullptr;
+        int priority = 0;
+        freeWashBays.peek(bay);
+        vipWaitingWash.dequeue(currentCar, priority);
+
+        bay->assignCar(currentCar, timestep);
+        currentCar->setWashBay(bay);
+        int duration = currentCar->getNextServiceDuration();
+        currentCar->setStatus(car::SERV);
+        inServiceCars.enqueue(currentCar, -(timestep + duration));
+
+        if (bay->isFull())
+        {
+            WashBay* fullBay = nullptr;
+            freeWashBays.dequeue(fullBay);
+        }
+    }
+
+    // A COMBO request starts only when both resources can be taken together.
+    // VIP COMBO requests precede ordinary COMBO requests.
+    while (!freeMechanicalBays.isEmpty() && !freeElectricalBays.isEmpty() &&
+           !vipWaitingCombo.isEmpty())
+    {
+        MechBay* mechBay = nullptr;
+        ElecBay* elecBay = nullptr;
+        int priority = 0;
+        freeMechanicalBays.dequeue(mechBay);
+        freeElectricalBays.dequeue(elecBay);
+        vipWaitingCombo.dequeue(currentCar, priority);
+
+        mechBay->assignCar(currentCar, timestep);
+        elecBay->assignCar(currentCar, timestep);
+        currentCar->setMechBay(mechBay);
+        currentCar->setElecBay(elecBay);
+
+        int duration = currentCar->getNextServiceDuration();
+        currentCar->setStatus(car::SERV);
+        inServiceCars.enqueue(currentCar, -(timestep + duration));
+    }
+
+    while (!freeMechanicalBays.isEmpty() && !freeElectricalBays.isEmpty() &&
+           !waitingCombo.isEmpty())
+    {
+        MechBay* mechBay = nullptr;
+        ElecBay* elecBay = nullptr;
+        freeMechanicalBays.dequeue(mechBay);
+        freeElectricalBays.dequeue(elecBay);
+        waitingCombo.dequeue(currentCar);
+
+        mechBay->assignCar(currentCar, timestep);
+        elecBay->assignCar(currentCar, timestep);
+        currentCar->setMechBay(mechBay);
+        currentCar->setElecBay(elecBay);
+
+        int duration = currentCar->getNextServiceDuration();
+        currentCar->setStatus(car::SERV);
+        inServiceCars.enqueue(currentCar, -(timestep + duration));
+    }
 
     // ---- Mechanical bays
     while (!freeMechanicalBays.isEmpty() && !waitingMechanical.isEmpty())
@@ -109,6 +198,13 @@ void Center::FinishService()
         int duration = 0;
         if (currentCar->removeNextService(finishedService) && finishedService != nullptr)
             duration = finishedService->getDuration();   // read it before deleting
+
+        if (finishedService != nullptr &&
+            finishedService->getType() == Service::COMBO)
+        {
+            comboCompletedCount++;
+            comboServiceTime += duration;
+        }
 
         ReleaseServiceBay(currentCar);
 

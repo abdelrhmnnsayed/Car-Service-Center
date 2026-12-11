@@ -29,6 +29,28 @@ public:
         return false;
     }
 
+    car* FindByCID(int cid) const
+    {
+        for (Node<car*>* p = frontPtr; p != nullptr; p = p->getNext())
+        {
+            if (p->getItem()->getCID() == cid)
+                return p->getItem();
+        }
+        return nullptr;
+    }
+
+    car* GetCarAt(int index) const
+    {
+        if (index < 0)
+            return nullptr;
+
+        Node<car*>* current = frontPtr;
+        for (int i = 0; current != nullptr && i < index; i++)
+            current = current->getNext();
+
+        return current != nullptr ? current->getItem() : nullptr;
+    }
+
     // "100 cars"
     void Print() const
     {

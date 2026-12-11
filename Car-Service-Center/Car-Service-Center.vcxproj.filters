@@ -75,6 +75,18 @@
     <ClInclude Include="Finished_List.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="Free_RB_List.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="Remote_List.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="RescueBay.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="VIP_Wait_List.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="Free_DU_List.h">
       <Filter>Header Files</Filter>
     </ClInclude>
