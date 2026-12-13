@@ -1,4 +1,3 @@
-using namespace std;
 #include <fstream>
 #include <iostream>
 #include <iomanip>
@@ -20,14 +19,14 @@ bool Center::LoadInputFile(const char* filename)
 {
     if (filename == nullptr)
     {
-        cout<< "Error: input filename is missing.\n";
+        std::cerr << "Error: input filename is missing.\n";
         return false;
     }
 
-    ifstream inputFile(filename);
+    std::ifstream inputFile(filename);
     if (!inputFile.is_open())
     {
-        cout << "Error: could not open input file.\n";
+        std::cerr << "Error: could not open input file.\n";
         return false;
     }
 
@@ -37,19 +36,19 @@ bool Center::LoadInputFile(const char* filename)
     inputFile.width(sizeof(firstToken));
     if (!(inputFile >> firstToken))
     {
-        cout << "Error: input file is empty.\n";
+        std::cerr << "Error: input file is empty.\n";
         return false;
     }
 
     // A leading Rescue token selects the standalone rescue-only input format.
-    if (strcmp(firstToken, "Rescue") == 0)
+    if (std::strcmp(firstToken, "Rescue") == 0)
     {
         rescueMode = true;
         int rescueBayCount;
         if (!(inputFile >> rescueBayCount) ||
             rescueBayCount < 0 || rescueBayCount > MAX_INPUT_CARS)
         {
-            cout << "Error: invalid remote rescue bay count.\n";
+            std::cerr << "Error: invalid remote rescue bay count.\n";
             return false;
         }
 
@@ -58,7 +57,7 @@ bool Center::LoadInputFile(const char* filename)
             int speed;
             if (!(inputFile >> speed) || speed <= 0)
             {
-                cout << "Error: rescue bay speeds must be positive km/timestep values.\n";
+                std::cerr << "Error: rescue bay speeds must be positive km/timestep values.\n";
                 return false;
             }
 
@@ -71,13 +70,13 @@ bool Center::LoadInputFile(const char* filename)
         if (!(inputFile >> requestCount) ||
             requestCount < 0 || requestCount > MAX_INPUT_CARS)
         {
-            cout << "Error: invalid remote request count.\n";
+            std::cerr << "Error: invalid remote request count.\n";
             return false;
         }
 
         if (requestCount > 0 && rescueBayCount == 0)
         {
-            cout << "Error: remote requests require at least one rescue bay.\n";
+            std::cerr << "Error: remote requests require at least one rescue bay.\n";
             return false;
         }
 
@@ -89,14 +88,14 @@ bool Center::LoadInputFile(const char* filename)
             if (!(inputFile >> requestTime >> cid >> distanceKm) ||
                 requestTime < 0 || cid < 0 || distanceKm <= 0)
             {
-                cout << "Error: each remote request needs a non-negative time, "
+                std::cerr << "Error: each remote request needs a non-negative time, "
                              "a non-negative CID, and a positive distance.\n";
                 return false;
             }
 
             if (ownedCars.Contains(cid))
             {
-                cout << "Error: duplicate car ID in remote input.\n";
+                std::cerr << "Error: duplicate car ID in remote input.\n";
                 return false;
             }
 
@@ -112,7 +111,7 @@ bool Center::LoadInputFile(const char* filename)
         inputFile.width(sizeof(unexpected));
         if (inputFile >> unexpected)
         {
-            cout << "Error: unexpected data after remote requests.\n";
+            std::cerr << "Error: unexpected data after remote requests.\n";
             return false;
         }
 
@@ -125,7 +124,7 @@ bool Center::LoadInputFile(const char* filename)
     if (numberEnd == firstToken || *numberEnd != '\0' ||
         diagnosisCount < 0 || diagnosisCount > MAX_INPUT_CARS)
     {
-        cout << "Error: input must start with the regular configuration "
+        std::cerr << "Error: input must start with the regular configuration "
                      "or the Rescue header.\n";
         return false;
     }
@@ -137,14 +136,14 @@ bool Center::LoadInputFile(const char* filename)
                    >> washCapacity >> cancelProbability >> rescheduleProbability
                    >> carCount))
     {
-        cout << "Error: invalid or incomplete input configuration.\n";
+        std::cerr << "Error: invalid or incomplete input configuration.\n";
         return false;
     }
 
     // Every unit needs at least one bay, otherwise cars could never leave their list.
     if (diagCount < 1 || mechCount < 1 || elecCount < 1 || washCount < 1)
     {
-        cout << "Error: every unit needs at least one bay.\n";
+        std::cerr << "Error: every unit needs at least one bay.\n";
         return false;
     }
 
@@ -152,7 +151,7 @@ bool Center::LoadInputFile(const char* filename)
         rescheduleProbability < 0 || rescheduleProbability > 100 ||
         carCount < 0 || carCount > MAX_INPUT_CARS)
     {
-        cout << "Error: input configuration contains an out-of-range value.\n";
+        std::cerr << "Error: input configuration contains an out-of-range value.\n";
         return false;
     }
 
@@ -201,7 +200,7 @@ bool Center::LoadInputFile(const char* filename)
 
         if (!(inputFile >> vt >> cid >> pt >> dd))
         {
-            cout << "Error: invalid or incomplete car record.\n";
+            std::cerr << "Error: invalid or incomplete car record.\n";
             return false;
         }
 
@@ -218,7 +217,7 @@ bool Center::LoadInputFile(const char* filename)
                 (vipFlag != 0 && vipFlag != 1) ||
                 (comboFlag != 0 && comboFlag != 1))
             {
-                cout << "Error: optional car fields must be VIP and COMBO "
+                std::cerr << "Error: optional car fields must be VIP and COMBO "
                              "flags, each 0 or 1.\n";
                 return false;
             }
@@ -226,13 +225,13 @@ bool Center::LoadInputFile(const char* filename)
 
         if (vt < 0 || cid < 0 || pt < 0 || dd < 1)
         {
-            cout << "Error: VT, CID and PT cannot be negative and DD must be at least 1.\n";
+            std::cerr << "Error: VT, CID and PT cannot be negative and DD must be at least 1.\n";
             return false;
         }
 
         if (ownedCars.Contains(cid))
         {
-            cout << "Error: duplicate car ID in input file.\n";
+            std::cerr << "Error: duplicate car ID in input file.\n";
             return false;
         }
 
@@ -249,7 +248,7 @@ bool Center::LoadInputFile(const char* filename)
     inputFile.width(sizeof(unexpected));
     if (inputFile >> unexpected)
     {
-        cout << "Error: unexpected data after the regular car records.\n";
+        std::cerr << "Error: unexpected data after the regular car records.\n";
         return false;
     }
 
@@ -264,14 +263,14 @@ bool Center::WriteOutputFile(const char* filename) const
 {
     if (filename == nullptr)
     {
-        cout << "Error: output filename is missing.\n";
+        std::cerr << "Error: output filename is missing.\n";
         return false;
     }
 
-    ofstream outputFile(filename);
+    std::ofstream outputFile(filename);
     if (!outputFile.is_open())
     {
-        cout << "Error: could not create output file.\n";
+        std::cerr << "Error: could not create output file.\n";
         return false;
     }
 
